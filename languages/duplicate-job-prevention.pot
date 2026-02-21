@@ -1,0 +1,142 @@
+# Duplicate Job Prevention - Translation Template
+# Copyright (C) 2026 Shahid
+# This file is distributed under the GPL-2.0-or-later.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: Duplicate Job Prevention 8.0.0\n"
+"Report-Msgid-Bugs-To: https://example.com/\n"
+"POT-Creation-Date: 2026-02-12 00:00:00+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: includes/class-activator.php
+msgid "This plugin requires PHP 7.4 or higher."
+msgstr ""
+
+msgid "Plugin Activation Error"
+msgstr ""
+
+msgid "This plugin requires WordPress 6.0 or higher."
+msgstr ""
+
+#: includes/admin/class-admin.php
+msgid "Duplicate Jobs"
+msgstr ""
+
+msgid "Manual Scan"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Activity Log"
+msgstr ""
+
+msgid "You do not have sufficient permissions to access this page."
+msgstr ""
+
+msgid "Manual scan has been scheduled to run in the background. You can monitor its progress in the Activity Log."
+msgstr ""
+
+msgid "A background scan is already in progress. Please wait for it to complete."
+msgstr ""
+
+msgid "Security check failed"
+msgstr ""
+
+msgid "You do not have sufficient permissions to perform this action."
+msgstr ""
+
+msgid "Activity log has been cleared."
+msgstr ""
+
+msgid "All periodic scan flags have been reset. All jobs will be re-scanned by the periodic process."
+msgstr ""
+
+msgid "Log file is empty or does not exist."
+msgstr ""
+
+#: includes/admin/class-settings.php
+msgid "Similarity Thresholds"
+msgstr ""
+
+msgid "Title Similarity (%)"
+msgstr ""
+
+msgid "Background Processing"
+msgstr ""
+
+msgid "Configure the performance and frequency of the manual and weekly background scans."
+msgstr ""
+
+msgid "Scan Batch Size"
+msgstr ""
+
+msgid "Scan Interval (seconds)"
+msgstr ""
+
+msgid "The minimum percentage of similarity between two job titles to be considered a potential match. (Default: 95)"
+msgstr ""
+
+msgid "The number of jobs to process in each batch during background scans (draft queue, manual, and weekly). (Default: 50)"
+msgstr ""
+
+msgid "How often (in seconds) the background processor should run to check for a new batch. Minimum 60. (Default: 120)"
+msgstr ""
+
+#: templates/admin/manual-scan.php
+msgid "Run Manual Duplicate Job Check"
+msgstr ""
+
+msgid "This tool allows you to scan all existing jobs to find and expire duplicates that may have existed before this plugin was active."
+msgstr ""
+
+msgid "This process runs in the background and will check a small batch of jobs every minute until all jobs have been scanned. You can safely leave this page."
+msgstr ""
+
+msgid "A background scan is currently in progress."
+msgstr ""
+
+msgid "The button is disabled until the scan is complete. Please check the Activity Log for progress."
+msgstr ""
+
+msgid "Start Background Scan"
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Duplicate Job Prevention Settings"
+msgstr ""
+
+msgid "Maintenance Tools"
+msgstr ""
+
+msgid "Use these tools for maintenance tasks. Be careful, these actions cannot be undone."
+msgstr ""
+
+msgid "Reset Periodic Scan Flags"
+msgstr ""
+
+msgid "The periodic (6-hour) scan flags jobs it has already checked to avoid re-scanning them. Clicking this button will remove all these flags, forcing the periodic scan to re-check all published jobs on its next run. This can be useful for troubleshooting or after making significant changes."
+msgstr ""
+
+msgid "Reset All Scan Flags"
+msgstr ""
+
+msgid "Are you sure you want to remove all scan flags? This will cause the periodic scan to re-check all published jobs."
+msgstr ""
+
+#: templates/admin/activity-log.php
+msgid "Plugin Activity Log"
+msgstr ""
+
+msgid "This log shows all actions taken by the Duplicate Job Prevention plugin."
+msgstr ""
+
+msgid "Clear Log"
+msgstr ""
