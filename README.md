@@ -42,7 +42,7 @@ Duplicate Job Prevention is an advanced WordPress plugin designed to automatical
 Access plugin settings at **Duplicate Jobs > Settings**:
 
 - **Title Similarity (%)**: Minimum similarity percentage for titles to be considered duplicates (50-100%, default: 95%)
-- **Scan Batch Size**: Number of jobs to process in each background batch (5-100, default: 50)
+- **Scan Batch Size**: Number of jobs to process in each background batch (5-500, default: 50)
 - **Scan Interval (seconds)**: How often the background processor runs (60-3600 seconds, default: 120)
 
 ### Maintenance Tools

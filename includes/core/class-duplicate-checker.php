@@ -107,20 +107,18 @@ class Duplicate_Checker {
 	 * @return int|false Duplicate post ID if found, false otherwise.
 	 */
 	public function find_duplicate_job( $post_id, $limit_to_statuses = null ) {
-		$title   = trim( strtolower( remove_accents( get_the_title( $post_id ) ) ) );
+		$post_title = get_post_field( 'post_title', $post_id, 'raw' );
+		$title   = trim( strtolower( remove_accents( $post_title ) ) );
 		$company = trim( strtolower( remove_accents( get_post_meta( $post_id, '_company_name', true ) ) ) );
 
 		if ( empty( $title ) || empty( $company ) ) {
 			return false;
 		}
 
-		$location_text = trim( strtolower( remove_accents( get_post_meta( $post_id, '_job_location', true ) ) ) );
-		$region_terms  = wp_get_post_terms( $post_id, 'job_listing_region', array( 'fields' => 'ids' ) );
-		$region_id     = ! empty( $region_terms ) ? $region_terms[0] : null;
+		$location_context = $this->maybe_repair_location_from_region( $post_id );
 
 		// Validate location.
-		$is_location_missing = empty( $location_text ) && empty( $region_id );
-		if ( $is_location_missing || 'anywhere' === $location_text ) {
+		if ( ! $location_context['has_specific_location'] ) {
 			return false;
 		}
 
@@ -141,7 +139,7 @@ class Duplicate_Checker {
 		$potential_duplicates = array();
 
 		// Find candidates by matching company + location text.
-		if ( ! empty( $location_text ) ) {
+		if ( ! empty( $location_context['location_text'] ) ) {
 			$args_loc = $base_args;
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			$args_loc['meta_query'] = array(
@@ -152,7 +150,7 @@ class Duplicate_Checker {
 				),
 				array(
 					'key'   => '_job_location',
-					'value' => $location_text,
+					'value' => $location_context['location_text'],
 				),
 			);
 			$potential_duplicates = array_merge(
@@ -162,7 +160,7 @@ class Duplicate_Checker {
 		}
 
 		// Find additional candidates by matching company + location region.
-		if ( ! empty( $region_id ) ) {
+		if ( ! empty( $location_context['region_id'] ) ) {
 			$args_region = $base_args;
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			$args_region['meta_query'] = array(
@@ -176,7 +174,7 @@ class Duplicate_Checker {
 				array(
 					'taxonomy' => 'job_listing_region',
 					'field'    => 'term_id',
-					'terms'    => $region_id,
+					'terms'    => $location_context['region_id'],
 				),
 			);
 			$potential_duplicates = array_merge(
@@ -279,13 +277,11 @@ class Duplicate_Checker {
 			return false;
 		}
 
-		$title         = trim( get_the_title( $post_id ) );
+		$title         = trim( $post->post_title );
 		$company       = trim( get_post_meta( $post_id, '_company_name', true ) );
-		$location_text = trim( remove_accents( get_post_meta( $post_id, '_job_location', true ) ) );
-		$region_terms  = wp_get_post_terms( $post_id, 'job_listing_region', array( 'fields' => 'ids' ) );
-		$region_id     = ! empty( $region_terms ) ? $region_terms[0] : null;
+		$location_data = $this->maybe_repair_location_from_region( $post_id );
 
-		$is_location_missing = ( empty( $location_text ) && empty( $region_id ) ) || 'anywhere' === strtolower( $location_text );
+		$is_location_missing = ! $location_data['has_specific_location'];
 		$is_data_missing     = empty( $title ) || empty( $company ) || $is_location_missing;
 
 		if ( $is_data_missing ) {
@@ -319,6 +315,127 @@ class Duplicate_Checker {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Build normalized location context for location-related checks.
+	 *
+	 * @since  8.0.4
+	 * @param  int $post_id Post ID.
+	 * @return array{
+	 *   location_text: string,
+	 *   region_id: int|null,
+	 *   region_name: string,
+	 *   is_location_missing: bool,
+	 *   contains_anywhere: bool,
+	 *   has_non_any_region: bool,
+	 *   has_specific_location: bool
+	 * }
+	 */
+	private function get_location_context( $post_id ) {
+		$location_text       = $this->normalize_location_value( get_post_meta( $post_id, '_job_location', true ) );
+		$region_terms        = wp_get_post_terms( $post_id, 'job_listing_region', array( 'fields' => 'all' ) );
+		$location_is_anywhere = $this->is_anywhere_value( $location_text );
+		$contains_anywhere   = $location_is_anywhere;
+		$region_id           = null;
+		$region_name         = '';
+		$has_non_any_region  = false;
+		$has_specific_location_text = ! empty( $location_text ) && ! $location_is_anywhere;
+
+		if ( ! empty( $region_terms ) && ! is_wp_error( $region_terms ) ) {
+			foreach ( $region_terms as $term ) {
+				$term_name = $this->normalize_location_value( $term->name );
+				$term_slug = $this->normalize_location_value( $term->slug );
+
+				if ( $this->is_anywhere_value( $term_name ) || $this->is_anywhere_value( $term_slug ) ) {
+					$contains_anywhere = true;
+					continue;
+				}
+
+				if ( null === $region_id ) {
+					$region_id = (int) $term->term_id;
+					$region_name = $term_name;
+				}
+
+				$has_non_any_region = true;
+			}
+		}
+
+		$has_specific_location = $has_specific_location_text || $has_non_any_region;
+		$is_location_missing   = ! $has_specific_location;
+
+		return array(
+			'location_text'       => $location_text,
+			'region_id'           => $region_id,
+			'region_name'         => $region_name,
+			'is_location_missing' => $is_location_missing,
+			'contains_anywhere'   => $contains_anywhere,
+			'has_non_any_region'  => $has_non_any_region,
+			'has_specific_location' => $has_specific_location,
+		);
+	}
+
+	/**
+	 * Repair _job_location from taxonomy region when needed.
+	 *
+	 * Handles WP Job Regions setups where admin list shows "Anywhere"
+	 * while the post actually has a specific job_listing_region term.
+	 *
+	 * @since  8.0.4
+	 * @param  int $post_id Post ID.
+	 * @return array Location context after potential repair.
+	 */
+	private function maybe_repair_location_from_region( $post_id ) {
+		$location_context = $this->get_location_context( $post_id );
+
+		$should_repair =
+			$location_context['has_non_any_region'] &&
+			( empty( $location_context['location_text'] ) || $location_context['contains_anywhere'] );
+
+		if ( ! $should_repair || empty( $location_context['region_name'] ) ) {
+			return $location_context;
+		}
+
+		update_post_meta( $post_id, '_job_location', $location_context['region_name'] );
+
+		Logger::log( sprintf(
+			// translators: %1$d is post ID, %2$s is repaired location.
+			__( '[DATA REPAIR] Job #%1$d had empty/Anywhere _job_location with valid region taxonomy. Synced _job_location to "%2$s".', 'job-duplicate-check' ),
+			$post_id,
+			$location_context['region_name']
+		) );
+
+		return $this->get_location_context( $post_id );
+	}
+
+	/**
+	 * Normalize location values for consistent comparisons.
+	 *
+	 * @since  8.0.4
+	 * @param  mixed $value Raw location value.
+	 * @return string
+	 */
+	private function normalize_location_value( $value ) {
+		$normalized = remove_accents( (string) $value );
+		$normalized = str_replace( "\xc2\xa0", ' ', $normalized );
+		$normalized = wp_strip_all_tags( $normalized );
+
+		return trim( strtolower( $normalized ) );
+	}
+
+	/**
+	 * Determine if a location-like value should be treated as "Anywhere".
+	 *
+	 * @since  8.0.4
+	 * @param  string $value Normalized location value.
+	 * @return bool
+	 */
+	private function is_anywhere_value( $value ) {
+		if ( '' === $value ) {
+			return false;
+		}
+
+		return (bool) preg_match( '/\banywhere\b/i', $value );
 	}
 
 	/**

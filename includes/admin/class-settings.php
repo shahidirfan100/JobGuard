@@ -76,6 +76,14 @@ class Settings {
 			'adp-settings-page',
 			'adp_background_section'
 		);
+
+		add_settings_field(
+			'adp_scan_order',
+			__( 'Scan Order', 'job-duplicate-check' ),
+			array( $this, 'render_scan_order_field' ),
+			'adp-settings-page',
+			'adp_background_section'
+		);
 	}
 
 	/**
@@ -123,7 +131,7 @@ class Settings {
 			name="adp_settings[adp_batch_size]" 
 			value="<?php echo esc_attr( $value ); ?>" 
 			min="5" 
-			max="100"
+			max="500"
 		/>
 		<p class="description">
 			<?php esc_html_e( 'The number of jobs to process in each batch during background scans (draft queue, manual, and weekly). (Default: 50)', 'job-duplicate-check' ); ?>
@@ -154,6 +162,25 @@ class Settings {
 	}
 
 	/**
+	 * Render scan order field.
+	 *
+	 * @since 8.0.4
+	 */
+	public function render_scan_order_field() {
+		$settings = get_option( 'adp_settings', array() );
+		$value    = isset( $settings['adp_scan_order'] ) ? $settings['adp_scan_order'] : 'ASC';
+		?>
+		<select name="adp_settings[adp_scan_order]">
+			<option value="ASC" <?php selected( $value, 'ASC' ); ?>><?php esc_html_e( 'Oldest First (ASC)', 'job-duplicate-check' ); ?></option>
+			<option value="DESC" <?php selected( $value, 'DESC' ); ?>><?php esc_html_e( 'Newest First (DESC)', 'job-duplicate-check' ); ?></option>
+		</select>
+		<p class="description">
+			<?php esc_html_e( 'Choose whether to scan from oldest jobs to newest, or newest jobs to oldest.', 'job-duplicate-check' ); ?>
+		</p>
+		<?php
+	}
+
+	/**
 	 * Sanitize settings.
 	 *
 	 * @since  8.0.0
@@ -177,8 +204,8 @@ class Settings {
 		if ( $sanitized_input['adp_batch_size'] < 5 ) {
 			$sanitized_input['adp_batch_size'] = 5;
 		}
-		if ( $sanitized_input['adp_batch_size'] > 100 ) {
-			$sanitized_input['adp_batch_size'] = 100;
+		if ( $sanitized_input['adp_batch_size'] > 500 ) {
+			$sanitized_input['adp_batch_size'] = 500;
 		}
 
 		// Sanitize scan interval.
@@ -189,6 +216,9 @@ class Settings {
 		if ( $sanitized_input['adp_scan_interval'] > 3600 ) {
 			$sanitized_input['adp_scan_interval'] = 3600;
 		}
+
+		// Sanitize scan order.
+		$sanitized_input['adp_scan_order'] = ( isset( $input['adp_scan_order'] ) && 'DESC' === strtoupper( $input['adp_scan_order'] ) ) ? 'DESC' : 'ASC';
 
 		// Check if interval has changed and clear cron if needed.
 		$old_settings = get_option( 'adp_settings', array() );

@@ -3,7 +3,7 @@
  * Plugin Name:       Duplicate Job Prevention
  * Plugin URI:        https://wordpress.org/plugins/job-duplicate-check/
  * Description:       Advanced duplicate job post detection and prevention system with admin settings, logging, and automated background scanning.
- * Version:           8.0.0
+ * Version:           8.0.8
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Shahid
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Current plugin version.
  * Start Semantic Versioning at 8.0.0
  */
-define( 'DJP_VERSION', '8.0.0' );
+define( 'DJP_VERSION', '8.0.2' );
 
 /**
  * Plugin directory path.

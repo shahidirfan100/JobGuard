@@ -29,7 +29,9 @@ class Cron_Manager {
 	private const OPTION_SETTINGS              = 'adp_settings';
 	private const OPTION_DRAFT_QUEUE           = 'adp_draft_check_queue';
 	private const OPTION_MANUAL_SCAN_LAST_ID   = 'adp_manual_scan_last_id';
+	private const OPTION_MANUAL_SCAN_ORDER     = 'adp_manual_scan_order';
 	private const OPTION_WEEKLY_SCAN_LAST_ID   = 'adp_weekly_scan_last_id';
+	private const OPTION_WEEKLY_SCAN_ORDER     = 'adp_weekly_scan_order';
 	private const META_PERIODIC_CHECKED        = '_adp_published_job_checked';
 	private const TRANSIENT_DRAFT_LOCK         = 'adp_draft_queue_lock';
 	private const TRANSIENT_MANUAL_LOCK        = 'adp_manual_scan_lock';
@@ -61,6 +63,13 @@ class Cron_Manager {
 	private $duplicate_checker;
 
 	/**
+	 * Scan order (ASC or DESC).
+	 *
+	 * @var string
+	 */
+	private $scan_order = 'ASC';
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 8.0.0
@@ -72,8 +81,11 @@ class Cron_Manager {
 				'adp_title_similarity' => 95,
 				'adp_batch_size'       => 50,
 				'adp_scan_interval'    => 120,
+				'adp_scan_order'       => 'ASC',
 			)
 		);
+
+		$this->scan_order = isset( $this->settings['adp_scan_order'] ) && 'DESC' === $this->settings['adp_scan_order'] ? 'DESC' : 'ASC';
 
 		$this->duplicate_checker = new Duplicate_Checker();
 	}
@@ -286,7 +298,7 @@ class Cron_Manager {
 
 		$args = array(
 			'post_type'              => 'job_listing',
-			'post_status'            => 'publish',
+			'post_status'            => array( 'publish', 'pending', 'draft', 'pending_approval', 'pending_payment' ),
 			'posts_per_page'         => 100,
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => false,
@@ -345,6 +357,7 @@ class Cron_Manager {
 		}
 
 		Logger::log( __( '--- [WEEKLY SCAN] Weekly scan triggered. Scheduling background process. ---', 'job-duplicate-check' ) );
+		update_option( self::OPTION_WEEKLY_SCAN_ORDER, $this->scan_order );
 		update_option( self::OPTION_WEEKLY_SCAN_LAST_ID, 0 );
 	}
 
@@ -391,9 +404,13 @@ class Cron_Manager {
 	 */
 	private function process_scan_batch( $scan_type ) {
 		$option_key = ( 'manual' === $scan_type ) ? self::OPTION_MANUAL_SCAN_LAST_ID : self::OPTION_WEEKLY_SCAN_LAST_ID;
+		$order_key  = ( 'manual' === $scan_type ) ? self::OPTION_MANUAL_SCAN_ORDER : self::OPTION_WEEKLY_SCAN_ORDER;
 		$log_prefix = '[' . strtoupper( $scan_type ) . ' SCAN]';
 
 		$last_processed_id = get_option( $option_key );
+		$scan_order        = get_option( $order_key, $this->scan_order );
+		$scan_order        = ( 'DESC' === $scan_order ) ? 'DESC' : 'ASC';
+		$this->scan_order  = $scan_order;
 
 		if ( false === $last_processed_id || ! is_numeric( $last_processed_id ) ) {
 			return;
@@ -411,10 +428,10 @@ class Cron_Manager {
 
 		$args = array(
 			'post_type'              => 'job_listing',
-			'post_status'            => array( 'publish', 'pending' ),
+			'post_status'            => array( 'publish', 'pending', 'draft', 'pending_approval', 'pending_payment' ),
 			'posts_per_page'         => (int) $this->settings['adp_batch_size'],
 			'orderby'                => 'ID',
-			'order'                  => 'ASC',
+			'order'                  => $scan_order,
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
@@ -433,16 +450,19 @@ class Cron_Manager {
 				__( 'Finished. No more jobs to scan.', 'job-duplicate-check' )
 			) );
 			delete_option( $option_key );
+			delete_option( $order_key );
 			return;
 		}
 
 		$duplicates_found = 0;
+		$missing_data_expired = 0;
 
 		while ( $jobs->have_posts() ) {
 			$jobs->the_post();
 			$post_id = get_the_ID();
 
 			if ( $this->duplicate_checker->expire_job_if_data_is_missing( $post_id ) ) {
+				++$missing_data_expired;
 				continue;
 			}
 
@@ -465,10 +485,11 @@ class Cron_Manager {
 			'%s %s',
 			$log_prefix,
 			sprintf(
-				// translators: %1$d is last processed ID, %2$d is number of duplicates found.
-				__( 'Batch complete. Last ID processed: %1$d. Found %2$d duplicates. Next batch scheduled.', 'job-duplicate-check' ),
+				// translators: %1$d is last processed ID, %2$d is number of duplicates found, %3$d is number of jobs expired due to missing data.
+				__( 'Batch complete. Last ID processed: %1$d. Found %2$d duplicates. Expired %3$d jobs due to missing data. Next batch scheduled.', 'job-duplicate-check' ),
 				$new_last_id,
-				$duplicates_found
+				$duplicates_found,
+				$missing_data_expired
 			)
 		) );
 	}
@@ -532,7 +553,11 @@ class Cron_Manager {
 		global $wpdb;
 
 		if ( $this->min_post_id_for_query > 0 ) {
-			$where .= $wpdb->prepare( " AND {$wpdb->posts}.ID > %d", $this->min_post_id_for_query );
+			if ( 'DESC' === $this->scan_order ) {
+				$where .= $wpdb->prepare( " AND {$wpdb->posts}.ID < %d", $this->min_post_id_for_query );
+			} else {
+				$where .= $wpdb->prepare( " AND {$wpdb->posts}.ID > %d", $this->min_post_id_for_query );
+			}
 		}
 
 		return $where;
@@ -545,12 +570,21 @@ class Cron_Manager {
 	 * @return bool True if scan was started, false if already running.
 	 */
 	public static function start_manual_scan() {
-		if ( false !== get_option( self::OPTION_MANUAL_SCAN_LAST_ID ) || false !== get_option( self::OPTION_WEEKLY_SCAN_LAST_ID ) ) {
-			return false;
+		if ( false !== get_option( self::OPTION_WEEKLY_SCAN_LAST_ID ) ) {
+			return false; // Don't interrupt weekly scan.
 		}
 
-		Logger::log( __( '--- [MANUAL SCAN] Admin triggered manual scan. Scheduling background process. ---', 'job-duplicate-check' ) );
-		update_option( self::OPTION_MANUAL_SCAN_LAST_ID, 0 );
+		$settings = get_option( self::OPTION_SETTINGS, array() );
+		$is_desc  = isset( $settings['adp_scan_order'] ) && 'DESC' === $settings['adp_scan_order'];
+		$scan_order = $is_desc ? 'DESC' : 'ASC';
+		
+		// If scanning DESC, we start from a very large number effectively infinity.
+		$start_id = $is_desc ? PHP_INT_MAX : 0;
+
+		Logger::log( __( '--- [MANUAL SCAN] Admin triggered manual scan. Reseting progress and scheduling background process. ---', 'job-duplicate-check' ) );
+		update_option( self::OPTION_MANUAL_SCAN_ORDER, $scan_order );
+		update_option( self::OPTION_MANUAL_SCAN_LAST_ID, $start_id );
+		delete_transient( self::TRANSIENT_MANUAL_LOCK );
 
 		return true;
 	}

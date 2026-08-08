@@ -4,7 +4,7 @@ Tags: jobs, duplicate, wpjobmanager, job-listings, prevention
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 8.0.0
+Stable tag: 8.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,14 @@ Use the Manual Scan feature at Duplicate Jobs > Manual Scan. The scan runs in th
 3. Activity Log - Real-time view of all plugin activities
 
 == Changelog ==
+
+= 8.0.2 =
+* Fix: Resolved fatal error caused by `wp_get_post_terms` returning WP_Error when checking locations.
+* Fix: Corrected logic for missing titles by checking raw post properties instead of `get_the_title()`.
+* Fix: Handled WP Job Manager's default 'Anywhere' region taxonomy assignment to properly detect missing locations.
+
+= 8.0.1 =
+* Fix: Corrected mismatched text domain issues across the plugin files.
 
 = 8.0.0 =
 * Complete rewrite following WordPress plugin standards (2025-2026)
