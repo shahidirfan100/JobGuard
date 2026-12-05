@@ -4,7 +4,7 @@ Tags: job listings, wp job manager, duplicate jobs, job board
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 8.2.4
+Stable tag: 8.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,11 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 3. Activity Log: recent scans and expiry decisions from sample listings.
 
 == Changelog ==
+
+= 8.2.5 =
+* Matched the dashboard, settings, and activity log to the JobGuard media kit.
+* Improved navigation, visible focus, and layout on narrow screens.
+* Kept the existing install path and saved data unchanged.
 
 = 8.2.4 =
 * Uses the JobGuard name throughout WordPress and in the install download.

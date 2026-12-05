@@ -24,7 +24,7 @@ if ( 'before' === getenv( 'JOBGUARD_UPGRADE_STAGE' ) ) {
 $id = (int) get_option( 'jobguard_fixture_id' );
 jobguard_require( in_array( $plugin, get_option( 'active_plugins' ), true ), 'same plugin basename stays active' );
 jobguard_require( 'JobGuard' === get_file_data( WP_PLUGIN_DIR . '/' . $plugin, array( 'Name' => 'Plugin Name' ) )['Name'], 'old display name is replaced' );
-jobguard_require( '8.2.4' === DJP_VERSION, 'only the new plugin version is loaded' );
+jobguard_require( '8.2.5' === DJP_VERSION, 'only the new plugin version is loaded' );
 jobguard_require( 11 === (int) get_option( 'adp_settings' )['adp_batch_size'] && 91 === (int) get_option( 'adp_settings' )['adp_title_similarity'], 'saved settings survive' );
 jobguard_require( array( $id ) === get_option( 'adp_draft_check_queue' ), 'queued checks survive' );
 jobguard_require( $id === (int) get_option( 'adp_manual_scan_last_id' ) && 'ASC' === get_option( 'adp_manual_scan_order' ), 'scan progress and order survive' );

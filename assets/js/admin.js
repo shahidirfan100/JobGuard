@@ -1,9 +1,7 @@
 /**
  * Admin JavaScript for JobGuard
- * Lightweight, vanilla JS with jQuery fallback for WordPress compatibility
  *
- * @package DuplicateJobPrevention
- * @version 8.2.2
+ * @package JobGuard
  */
 
 (function($) {
@@ -12,7 +10,7 @@
 	const localizedData = window.djpAdminData || {};
 	const i18n = {
 		confirmClearLog: localizedData.confirmClearLog || 'Are you sure you want to clear the activity log? This action cannot be undone.',
-		confirmResetFlags: localizedData.confirmResetFlags || 'Are you sure you want to reset all scan flags? This will cause all published jobs to be re-scanned on the next periodic scan.',
+		confirmResetFlags: localizedData.confirmResetFlags || 'Are you sure you want to reset all scan flags? Future recovery batches can revisit previously checked listings.',
 		processingText: localizedData.processingText || 'Processing...'
 	};
 
@@ -61,7 +59,7 @@
 		 * Handle form submission confirmations
 		 */
 		handleFormConfirmations: function() {
-			$('form').on('submit', function(e) {
+			$('.djp-admin-page form').on('submit', function(e) {
 				const $form = $(this);
 				const action = $form.find('input[name="adp_action"]').val();
 				
@@ -86,7 +84,10 @@
 		 */
 		handleButtonStates: function() {
 			// Disable submit button after form submission to prevent double-clicks
-			$('form').on('submit', function() {
+			$('.djp-admin-page form').on('submit', function(event) {
+				if (event.isDefaultPrevented()) {
+					return;
+				}
 				const $submitBtn = $(this).find('input[type="submit"], button[type="submit"]');
 				
 				// Only disable if not already disabled

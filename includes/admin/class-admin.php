@@ -90,6 +90,9 @@ class Admin {
 		$expired_count    = isset( $post_counts->expired ) ? (int) $post_counts->expired : 0;
 
 		// Load template.
+		$jobguard_page = 'adp-main-page';
+		$jobguard_heading = __( 'JobGuard', 'job-duplicate-check' );
+		$jobguard_intro = __( 'Find duplicate and incomplete job listings.', 'job-duplicate-check' );
 		include DJP_PLUGIN_DIR . 'templates/admin/manual-scan.php';
 	}
 
@@ -105,6 +108,9 @@ class Admin {
 		}
 
 		// Load template.
+		$jobguard_page = 'adp-settings-page';
+		$jobguard_heading = __( 'Protection Settings', 'job-duplicate-check' );
+		$jobguard_intro = __( 'Set the matching threshold, batch size, and scan schedule.', 'job-duplicate-check' );
 		include DJP_PLUGIN_DIR . 'templates/admin/settings.php';
 	}
 
@@ -125,6 +131,9 @@ class Admin {
 		}
 
 		// Load template.
+		$jobguard_page = 'adp-log-page';
+		$jobguard_heading = __( 'Activity Log', 'job-duplicate-check' );
+		$jobguard_intro = __( 'Review recent scans, expiry decisions, and errors.', 'job-duplicate-check' );
 		include DJP_PLUGIN_DIR . 'templates/admin/activity-log.php';
 	}
 
@@ -245,7 +254,7 @@ class Admin {
 			'djpAdminData',
 			array(
 				'confirmClearLog'   => __( 'Are you sure you want to clear the activity log? This action cannot be undone.', 'job-duplicate-check' ),
-				'confirmResetFlags' => __( 'Are you sure you want to reset all scan flags? This will cause all published jobs to be re-scanned on the next periodic scan.', 'job-duplicate-check' ),
+				'confirmResetFlags' => __( 'Are you sure you want to reset all scan flags? Future recovery batches can revisit previously checked listings.', 'job-duplicate-check' ),
 				'processingText'    => __( 'Processing...', 'job-duplicate-check' ),
 			)
 		);

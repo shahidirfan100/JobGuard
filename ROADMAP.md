@@ -16,6 +16,11 @@
 
 - Keep the existing WordPress slug, entry point, namespace, and saved data keys. Verify a replacement install against the 8.0.8 source with saved settings, scan state, jobs, and the old file-based log.
 
+## 8.2.5: consistent dashboard and directory brand
+
+- Use the same shield and indigo/ivory palette across wp-admin and the directory media. Keep buttons, notices, and keyboard focus consistent across all three screens.
+- Verify at desktop and phone widths on a clean WordPress install. Retain the plugin update identifier to avoid a second installation.
+
 ## Similar tools
 
 - [WP All Import unique identifiers](https://www.wpallimport.com/documentation/define-unique-identifier-correctly/) update the same imported post on a rerun when a feed has a stable ID. Use that before fuzzy matching. JobGuard can compare listings across feeds that lack a shared ID.

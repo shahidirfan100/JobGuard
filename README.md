@@ -26,6 +26,8 @@ JobGuard changes a listing's status to **Expired**; it does not delete the listi
 
 ## Development and release files
 
+The WordPress update identifier remains `job-duplicate-check/job-duplicate-check.php` so this is an in-place upgrade. It is not the display name.
+
 - [WordPress.org listing copy and changelog](readme.txt)
 - [Roadmap and known limits](ROADMAP.md)
 - [WordPress integration tests](tests/jobguard-smoke.php)

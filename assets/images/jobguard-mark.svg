@@ -1,17 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
-  <title id="title">JobGuard</title>
-  <desc id="desc">A shield protecting a job document with a check mark</desc>
-  <defs>
-    <linearGradient id="shield" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6366f1"/>
-      <stop offset="1" stop-color="#4338ca"/>
-    </linearGradient>
-  </defs>
-  <path fill="url(#shield)" d="M32 3 55 12v16c0 15.2-9.2 26.7-23 33C18.2 54.7 9 43.2 9 28V12L32 3Z"/>
-  <path fill="#fff" d="M22 15h17l7 7v22.5a24.4 24.4 0 0 1-14 10.9 24.7 24.7 0 0 1-14-10.9V19a4 4 0 0 1 4-4Z" opacity=".97"/>
-  <path fill="#c7d2fe" d="M39 15v7h7l-7-7Z"/>
-  <rect width="15" height="3" x="24" y="28" fill="#a5b4fc" rx="1.5"/>
-  <rect width="10" height="3" x="24" y="35" fill="#c7d2fe" rx="1.5"/>
-  <circle cx="42" cy="41" r="10" fill="#14b8a6"/>
-  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" d="m37.5 41 3 3 6-7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="JobGuard">
+  <path fill="#fff" d="M32 3 55 12v16c0 15.2-9.2 26.7-23 33C18.2 54.7 9 43.2 9 28V12Z"/>
+  <path fill="#4736BA" d="M32 8 50.5 15.4V28c0 12.5-7.2 22-18.5 28C20.7 50 13.5 40.5 13.5 28V15.4Z"/>
+  <path fill="#F5F4FC" d="M23 16h15l7 7v19.5a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4Z"/>
+  <path fill="#AFA7F5" d="M38 16v7h7Z"/>
+  <path fill="#7B6ADC" d="M24 28h13a1.5 1.5 0 0 1 0 3H24a1.5 1.5 0 0 1 0-3Zm0 6h8a1.5 1.5 0 0 1 0 3h-8a1.5 1.5 0 0 1 0-3Z"/>
+  <circle fill="#087F73" cx="44" cy="43" r="10.4"/>
+  <path fill="none" stroke="#FFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="m39.8 43 2.8 2.8 5.4-5.7"/>
 </svg>

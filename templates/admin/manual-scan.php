@@ -13,36 +13,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 
 <div class="wrap djp-admin-page">
-	<header class="djp-hero">
-		<div class="djp-brand-lockup">
-			<img src="<?php echo esc_url( DJP_PLUGIN_URL . 'assets/images/jobguard-mark.svg' ); ?>" alt="" width="72" height="72">
-			<div>
-				<p class="djp-eyebrow"><?php esc_html_e( 'Job board integrity', 'job-duplicate-check' ); ?></p>
-				<h1><?php esc_html_e( 'JobGuard', 'job-duplicate-check' ); ?></h1>
-				<p><?php esc_html_e( 'Find incomplete or duplicate listings in background batches.', 'job-duplicate-check' ); ?></p>
-			</div>
-		</div>
-		<span class="djp-version"><?php echo esc_html( 'v' . DJP_VERSION ); ?></span>
-	</header>
+	<?php require DJP_PLUGIN_DIR . 'templates/admin/brand-header.php'; ?>
 
-	<section class="djp-stat-grid" aria-label="<?php esc_attr_e( 'Job protection overview', 'job-duplicate-check' ); ?>">
+	<dl class="djp-stat-grid" aria-label="<?php esc_attr_e( 'Job protection overview', 'job-duplicate-check' ); ?>">
 		<div class="djp-stat-card">
-			<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
-			<div><strong><?php echo esc_html( number_format_i18n( $published_count ) ); ?></strong><span><?php esc_html_e( 'Published jobs', 'job-duplicate-check' ); ?></span></div>
+			<dt><?php esc_html_e( 'Published jobs', 'job-duplicate-check' ); ?></dt>
+			<dd><?php echo esc_html( number_format_i18n( $published_count ) ); ?></dd>
 		</div>
 		<div class="djp-stat-card">
-			<span class="dashicons dashicons-shield" aria-hidden="true"></span>
-			<div><strong><?php echo esc_html( number_format_i18n( $expired_count ) ); ?></strong><span><?php esc_html_e( 'Expired jobs', 'job-duplicate-check' ); ?></span></div>
+			<dt><?php esc_html_e( 'Expired jobs', 'job-duplicate-check' ); ?></dt>
+			<dd><?php echo esc_html( number_format_i18n( $expired_count ) ); ?></dd>
 		</div>
 		<div class="djp-stat-card">
-			<span class="dashicons dashicons-update" aria-hidden="true"></span>
-			<div><strong><?php echo esc_html( number_format_i18n( $dashboard_status['queue_count'] ) ); ?></strong><span><?php esc_html_e( 'Queued checks', 'job-duplicate-check' ); ?></span></div>
+			<dt><?php esc_html_e( 'Queued checks', 'job-duplicate-check' ); ?></dt>
+			<dd><?php echo esc_html( number_format_i18n( $dashboard_status['queue_count'] ) ); ?></dd>
 		</div>
 		<div class="djp-stat-card">
-			<span class="dashicons dashicons-controls-play" aria-hidden="true"></span>
-			<div><strong><?php echo $scan_in_progress ? esc_html__( 'Running', 'job-duplicate-check' ) : esc_html__( 'Ready', 'job-duplicate-check' ); ?></strong><span><?php esc_html_e( 'Full scan status', 'job-duplicate-check' ); ?></span></div>
+			<dt><?php esc_html_e( 'Full scan status', 'job-duplicate-check' ); ?></dt>
+			<dd><?php echo $scan_in_progress ? esc_html__( 'Running', 'job-duplicate-check' ) : esc_html__( 'Ready', 'job-duplicate-check' ); ?></dd>
 		</div>
-	</section>
+	</dl>
 
 	<?php if ( $scan_in_progress ) : ?>
 		<div class="notice notice-info inline">
