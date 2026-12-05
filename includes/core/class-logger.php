@@ -1,125 +1,50 @@
 <?php
 /**
- * Logger class for plugin activity
+ * Logger class for plugin activity.
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/includes/core
+ * @package DuplicateJobPrevention
  */
 
 namespace DuplicateJobPrevention\Core;
 
-// If this file is called directly, abort.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * Logger class.
- *
- * Handles all logging functionality for the plugin.
- */
+/** Maintains a small, non-autoloaded activity log. */
 class Logger {
+	/** @var string */
+	private const OPTION_LOG = 'djp_activity_log';
 
-	/**
-	 * Maximum number of lines to keep in the log file.
-	 *
-	 * @since 8.0.0
-	 * @var   int
-	 */
+	/** @var int */
 	private const LOG_MAX_LINES = 100;
 
 	/**
-	 * Get the path to the log file.
-	 *
-	 * @since  8.0.0
-	 * @return string The absolute path to the log file.
-	 */
-	public static function get_log_path() {
-		$upload_dir = wp_upload_dir();
-		return $upload_dir['basedir'] . '/adp-plugin-log.log';
-	}
-
-	/**
-	 * Write a message to the log file.
+	 * Add a message to the capped activity log.
 	 *
 	 * @since 8.0.0
-	 * @param string $message The message to log.
+	 * @param string $message Message to log.
 	 */
 	public static function log( $message ) {
-		$log_file  = self::get_log_path();
-		$max_lines = self::LOG_MAX_LINES;
+		$lines = get_option( self::OPTION_LOG, array() );
+		$lines = is_array( $lines ) ? $lines : array();
+		$lines[] = sprintf( '[%1$s] %2$s', current_time( 'mysql' ), sanitize_text_field( (string) $message ) );
 
-		$log_dir = dirname( $log_file );
-
-		// Create log directory if it doesn't exist.
-		if ( ! is_dir( $log_dir ) && ! wp_mkdir_p( $log_dir ) ) {
-			return; // Cannot create log directory.
+		if ( count( $lines ) > self::LOG_MAX_LINES ) {
+			$lines = array_slice( $lines, -self::LOG_MAX_LINES );
 		}
 
-		// Check if directory is writable.
-		if ( ! wp_is_writable( $log_dir ) ) {
-			return; // Log directory not writable.
-		}
-
-		// Read existing log lines.
-		$lines = array();
-		if ( file_exists( $log_file ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$content = file_get_contents( $log_file );
-			if ( false !== $content ) {
-				$lines = explode( "\n", $content );
-				$lines = array_filter( $lines ); // Remove empty lines.
-			}
-		}
-
-		// Add new log entry with timestamp.
-		$timestamp         = current_time( 'mysql' );
-		$formatted_message = sprintf( '[%s] %s', $timestamp, $message );
-		$lines[]           = $formatted_message;
-
-		// Keep only the last N lines.
-		if ( count( $lines ) > $max_lines ) {
-			$lines = array_slice( $lines, - $max_lines );
-		}
-
-		// Write back to file.
-		$content_to_write = implode( "\n", $lines ) . "\n";
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		file_put_contents( $log_file, $content_to_write, LOCK_EX );
+		update_option( self::OPTION_LOG, $lines, false );
 	}
 
-	/**
-	 * Clear the log file.
-	 *
-	 * @since  8.0.0
-	 * @return bool True on success, false on failure.
-	 */
+	/** @return bool Whether the log option was deleted. */
 	public static function clear_log() {
-		$log_file = self::get_log_path();
-
-		if ( file_exists( $log_file ) && wp_is_writable( $log_file ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-			return unlink( $log_file );
-		}
-
-		return false;
+		return delete_option( self::OPTION_LOG );
 	}
 
-	/**
-	 * Get the contents of the log file.
-	 *
-	 * @since  8.0.0
-	 * @return string The log file contents or empty string if file doesn't exist.
-	 */
+	/** @return string Log entries separated by newlines. */
 	public static function get_log_contents() {
-		$log_file = self::get_log_path();
-
-		if ( file_exists( $log_file ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$contents = file_get_contents( $log_file );
-			return false !== $contents ? $contents : '';
-		}
-
-		return '';
+		$lines = get_option( self::OPTION_LOG, array() );
+		return is_array( $lines ) ? implode( "\n", $lines ) : '';
 	}
 }

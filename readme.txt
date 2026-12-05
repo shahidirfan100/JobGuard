@@ -1,27 +1,28 @@
-=== Duplicate Job Prevention ===
+=== JobGuard – Duplicate Job Prevention ===
 Contributors: shahid
 Tags: jobs, duplicate, wpjobmanager, job-listings, prevention
 Requires at least: 6.0
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 8.0.8
+Requires Plugins: wp-job-manager
+Stable tag: 8.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Advanced duplicate job post detection and prevention system with intelligent matching, background processing, and comprehensive admin tools.
+Find incomplete and duplicate WP Job Manager listings in bounded background batches.
 
 == Description ==
 
-Duplicate Job Prevention is a professional WordPress plugin designed to automatically identify and expire duplicate job listings on your WordPress job board. It uses advanced similarity algorithms and background processing to keep your job listings clean without impacting site performance.
+JobGuard checks WP Job Manager drafts against published listings by company, location, and title. It checks drafts in the background and lets administrators schedule recovery or run a manual audit of existing listings.
 
 = Key Features =
 
-* **Automatic Duplicate Detection** - Monitors new job posts in real-time
+* **Automatic Duplicate Detection** - Checks saved drafts and pending listings in the background
 * **Intelligent Matching** - Uses title similarity, company name, and location matching
 * **Background Processing** - All scans run in the background via WordPress cron
-* **Multiple Scan Types** - Real-time, periodic (6-hour), weekly, and manual scans
+* **Flexible Scan Schedules** - Weekly recovery and disabled full audit by default, with independent frequency controls
 * **Performance Optimized** - Configurable batch sizes and intervals
-* **Comprehensive Logging** - Track all plugin activities in real-time
+* **Comprehensive Logging** - Review scan summaries and expiry decisions
 * **Translation Ready** - Fully internationalized
 
 = How It Works =
@@ -32,13 +33,13 @@ The plugin identifies duplicate jobs by matching:
 2. Location (text or taxonomy)
 3. Job title (configurable similarity threshold)
 
-When duplicates are found, the older job is automatically expired, keeping your job board clean and up-to-date.
+The draft worker keeps the published listing. In a published pair, the recovery or manual scan expires the older listing.
 
 = Background Scanning =
 
-* **Draft Queue** - New jobs checked within seconds
-* **Periodic Cleanup** - Runs every 6 hours
-* **Weekly Full Scan** - Complete database check
+* **Draft Queue** - Duplicate checks processed in controlled background batches
+* **Recovery Scan** - Weekly by default; configurable to 12 hours, daily, three days, weekly, or disabled
+* **Full Integrity Audit** - Disabled by default; configurable to weekly, monthly, or disabled
 * **Manual Scans** - On-demand full scanning
 
 = Perfect For =
@@ -50,9 +51,9 @@ When duplicates are found, the older job is automatically expired, keeping your 
 
 == Installation ==
 
-1. Upload the plugin files to `/wp-content/plugins/duplicate-job-prevention`
+1. Upload the plugin files to `/wp-content/plugins/job-duplicate-check`
 2. Activate the plugin through the 'Plugins' screen in WordPress
-3. Go to Duplicate Jobs menu to configure settings
+3. Go to JobGuard to configure protection and scan schedules
 4. Optionally, run a manual scan of existing jobs
 
 == Frequently Asked Questions ==
@@ -63,31 +64,71 @@ Yes! The plugin is designed specifically for WP Job Manager and any plugin using
 
 = Will it slow down my site? =
 
-No. All processing happens in the background using WordPress cron. You can configure batch sizes and intervals to match your server capabilities.
+JobGuard does not scan on public page loads or in the publishing request. Duplicate comparisons and full scans run in bounded WordPress cron batches. You can configure batch sizes and intervals to match your server capabilities.
 
 = What happens to duplicate jobs? =
 
-The older job in a duplicate pair is automatically set to 'expired' status. It's not deleted, so you can restore it if needed.
+JobGuard sets the losing listing to 'expired' rather than deleting it.
 
 = Can I customize the similarity threshold? =
 
-Yes! Go to Duplicate Jobs > Settings to adjust the title similarity percentage (50-100%, default 95%).
+Yes! Go to JobGuard > Settings to adjust the title similarity percentage (50-100%, default 95%).
 
 = Does it work with job imports? =
 
-Yes! The plugin automatically checks jobs as they're imported, preventing duplicates from being published.
+Import to drafts for routine background checks. Jobs that are already published when the draft worker runs are left to scheduled recovery or an administrator's manual scan.
 
 = What if I need to re-scan all jobs? =
 
-Use the Manual Scan feature at Duplicate Jobs > Manual Scan. The scan runs in the background and you can monitor progress in the Activity Log.
+Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the background and you can monitor progress in the Activity Log.
 
 == Screenshots ==
 
 1. Manual Scan page - Start background scans and monitor progress
 2. Settings page - Configure similarity thresholds and performance options
-3. Activity Log - Real-time view of all plugin activities
+3. Activity Log - Recent scans, expiry decisions, and errors
 
 == Changelog ==
+
+= 8.2.2 =
+* Removed immediate expiry on publish so importers can finish writing job metadata. The draft worker skips jobs that are no longer drafts or pending.
+* Reduced routine log writes and combined each duplicate candidate lookup into a single bounded query.
+* Changed new-install defaults to 95% similarity, 20 jobs per batch, a 120-second queue worker, weekly recovery, disabled full audits, and oldest-first processing.
+* Centralized fallback settings so activation, runtime processing, sanitization, and the admin interface use the same defaults.
+* Preserved all existing administrator-saved settings during activation and upgrades.
+
+= 8.2.1 =
+* Fixed the JobGuard sidebar logo expanding and overlapping other wp-admin menu items.
+* Added a dedicated, simplified 20×20 admin-menu SVG with intrinsic dimensions.
+* Removed the sidebar icon's dependency on JobGuard page-specific CSS.
+
+= 8.2.0 =
+* Rebranded the admin experience as JobGuard with a lightweight vector shield-and-check logo.
+* Replaced the fixed six-hour recovery scan with selectable 12-hour, daily, three-day, weekly, or disabled schedules.
+* Changed the recommended recovery default to once daily.
+* Added an independent weekly, 30-day, or disabled schedule for full historical audits, defaulting to every 30 days.
+* Automatically clears and safely recreates cron events when schedule settings change or the plugin upgrades.
+* Added next recovery and full-audit times to the operational dashboard.
+* Refined brand colors, responsive layouts, focus states, settings descriptions, and menu identity.
+
+= 8.1.0 =
+* Fixed incomplete jobs sometimes remaining published after import, bulk, scheduled, REST, or programmatic status changes.
+* Added an immediate publish guard for missing title, company, or specific location.
+* Added published jobs to the background duplicate-check queue while keeping expensive matching outside the publishing request.
+* Fixed missed duplicate candidates caused by normalized values being used in exact database comparisons.
+* Made the 95% title threshold inclusive and capped candidate collection.
+* Limited configurable scan batches to 50 jobs, capped duplicate candidates, and corrected the six-hour recovery scan to target published jobs only.
+* Ensured a pending or draft duplicate can never displace an already-published job.
+* Prevented draft-queue data loss during concurrent saves and added error handling for failed status updates.
+* Reduced cron scheduling checks and moved the capped activity log to a non-autoloaded WordPress option.
+* Added dependency reporting and a responsive operational dashboard.
+* Removed development-only repository data from the distributable package.
+
+= 8.0.8 =
+* Added configurable ascending or descending order for manual and weekly scans.
+* Increased the maximum background scan batch size from 100 to 500.
+* Improved handling of job region taxonomy data, including WP Job Manager's "Anywhere" value.
+* Added cleanup for scan-order state during uninstall and completed scans.
 
 = 8.0.2 =
 * Fix: Resolved fatal error caused by `wp_get_post_terms` returning WP_Error when checking locations.
@@ -117,8 +158,20 @@ Use the Manual Scan feature at Duplicate Jobs > Manual Scan. The scan runs in th
 
 == Upgrade Notice ==
 
-= 8.0.0 =
-Major rewrite with improved architecture, security, and performance. Fully compatible with WordPress 6.0+ and follows modern development standards. Your settings and data will be preserved during the upgrade.
+= 8.2.2 =
+Uses the lower-impact schedule shown in JobGuard settings for new or previously unset values without overwriting administrator choices.
+
+= 8.2.1 =
+Fixes the JobGuard logo size and alignment throughout the WordPress admin sidebar.
+
+= 8.2.0 =
+Replaces aggressive six-hour recovery scanning with daily recovery and monthly full audits, both independently configurable.
+
+= 8.1.0 =
+Prevents incomplete job listings from remaining published and hardens background processing for production use.
+
+= 8.0.8 =
+Adds safer background scan ordering, improved location handling, and cleanup for scan state. Existing settings and job data are preserved.
 
 == Technical Details ==
 

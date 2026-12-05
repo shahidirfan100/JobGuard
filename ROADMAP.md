@@ -1,0 +1,19 @@
+# JobGuard roadmap
+
+## 8.2.2: make imports safe and keep work off public requests
+
+- Drafts and pending listings are checked in cron, not in the save request. If a listing was published before its draft check ran, leave it alone and let the published-listing scan handle it. An import can add fields after WordPress finishes the post insert.
+- Check at most 50 listings per batch and collect at most 200 candidates per matching route. Keep full historical audits off by default. Saved administrator choices still win.
+- Keep matching and expiry local. Expiry changes status; it does not delete listings or change WP Job Manager's ordinary expiry schedule.
+
+## Similar tools
+
+- [WP All Import unique identifiers](https://www.wpallimport.com/documentation/define-unique-identifier-correctly/) update the same imported post on a rerun when a feed has a stable ID. Use that before fuzzy matching. JobGuard can compare listings across feeds that lack a shared ID.
+- [WP Job Manager's job dashboard](https://wpjobmanager.com/document/getting-started/the-job-dashboard/) lets employers duplicate a listing on purpose. That is not a duplicate detector. JobGuard should distinguish a real duplicate from a legitimate repost rather than relying on title similarity alone.
+
+## Next work
+
+1. Profile a sanitized 30,000+ listing dataset on MariaDB with and without Redis. Compare query count, SQL time, and peak PHP memory for the same 20-listing batch. Track false positives with separate same-title jobs and region-only locations. Do not enable aggressive cleanup based on small test fixtures.
+2. Add a preview that shows the proposed survivor, matching fields, and expiry reason before a historical audit writes anything. Include a rollback checklist; simply downgrading the plugin does not restore listings already expired.
+3. Replace the shared draft option with a queue that has atomic enqueue/ack and bounded retries. The current option can still lose an update when two requests write concurrently. Test two imports and a cron worker against the same database before shipping.
+4. Revisit the 200-candidate ceiling using indexed identity fields on high-volume employers. The present ceiling can miss a match outside that window. Improve coverage without restoring an unbounded query. Weekly recovery is a limited safety net, not a substitute for importing drafts.

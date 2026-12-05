@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">JobGuard</title>
+  <desc id="desc">A shield protecting a job document with a check mark</desc>
+  <defs>
+    <linearGradient id="shield" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#shield)" d="M32 3 55 12v16c0 15.2-9.2 26.7-23 33C18.2 54.7 9 43.2 9 28V12L32 3Z"/>
+  <path fill="#fff" d="M22 15h17l7 7v22.5a24.4 24.4 0 0 1-14 10.9 24.7 24.7 0 0 1-14-10.9V19a4 4 0 0 1 4-4Z" opacity=".97"/>
+  <path fill="#c7d2fe" d="M39 15v7h7l-7-7Z"/>
+  <rect width="15" height="3" x="24" y="28" fill="#a5b4fc" rx="1.5"/>
+  <rect width="10" height="3" x="24" y="35" fill="#c7d2fe" rx="1.5"/>
+  <circle cx="42" cy="41" r="10" fill="#14b8a6"/>
+  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" d="m37.5 41 3 3 6-7"/>
+</svg>

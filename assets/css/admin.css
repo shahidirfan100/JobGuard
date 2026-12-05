@@ -1,9 +1,9 @@
 /**
- * Admin styles for Duplicate Job Prevention plugin
+ * Admin styles for JobGuard
  * Lightweight, modern, and optimized for WordPress admin
  *
  * @package DuplicateJobPrevention
- * @version 8.0.0
+ * @version 8.2.2
  */
 
 /* ============================================
@@ -16,25 +16,280 @@
 	max-width: 1200px;
 }
 
-.wrap h1 {
+.djp-admin-page {
+	--djp-ink: #172033;
+	--djp-muted: #5b6576;
+	--djp-border: #dce2ea;
+	--djp-surface: #ffffff;
+	--djp-brand: #4f46e5;
+	--djp-brand-dark: #3730a3;
+	--djp-accent: #0f9f91;
+	--djp-soft: #eef2ff;
+	color: var(--djp-ink);
+}
+
+.djp-hero {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 2em;
+	margin: 1.5em 0;
+	padding: 2.25em;
+	border-radius: 1em;
+	background:
+		radial-gradient(circle at 85% 10%, rgba(20, 184, 166, 0.28), transparent 30%),
+		linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4f46e5 100%);
+	color: #fff;
+	box-shadow: 0 0.75em 2.25em rgba(31, 53, 120, 0.18);
+}
+
+.djp-admin-page .djp-hero h1,
+.djp-admin-page .djp-page-header h1 {
+	margin: 0.1em 0 0.35em;
+	font-size: clamp(1.7em, 3vw, 2.4em);
+	line-height: 1.15;
+}
+
+.djp-hero p {
+	max-width: 46em;
+	margin: 0;
+	color: rgba(255, 255, 255, 0.86);
+	font-size: 1.05em;
+}
+
+.djp-admin-page .djp-eyebrow {
+	margin: 0 0 0.35em;
+	color: var(--djp-brand);
+	font-size: 0.75em;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.djp-admin-page .djp-hero .djp-eyebrow {
+	color: #c7d2fe;
+}
+
+.djp-brand-lockup {
+	display: flex;
+	align-items: center;
+	gap: 1.25em;
+	min-width: 0;
+}
+
+.djp-brand-lockup > img {
+	flex: 0 0 auto;
+	filter: drop-shadow(0 0.45em 0.8em rgba(15, 23, 42, 0.24));
+}
+
+.djp-brand-lockup--compact {
+	gap: 0.9em;
+}
+
+.djp-brand-lockup--compact > img {
+	filter: drop-shadow(0 0.25em 0.5em rgba(49, 46, 129, 0.18));
+}
+
+.djp-version {
+	flex: 0 0 auto;
+	padding: 0.45em 0.75em;
+	border: 0.0625em solid rgba(255, 255, 255, 0.3);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.12);
+	font-weight: 600;
+}
+
+.djp-page-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 1.75em 0 1.25em;
+}
+
+.djp-page-header p:not(.djp-eyebrow) {
+	margin: 0;
+	color: var(--djp-muted);
+}
+
+.djp-stat-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 1em;
+	margin: 1.25em 0;
+}
+
+.djp-layer-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1em;
+	margin: 1.25em 0;
+}
+
+.djp-layer-grid > div {
+	position: relative;
+	padding: 1.25em 1.25em 1.25em 4.25em;
+	border: 0.0625em solid var(--djp-border);
+	border-radius: 0.75em;
+	background: linear-gradient(145deg, #fff, #f8faff);
+}
+
+.djp-layer-grid strong {
+	display: block;
+	font-size: 1.05em;
+}
+
+.djp-layer-grid p {
+	margin: 0.35em 0 0;
+	color: var(--djp-muted);
+	font-size: 0.88em;
+}
+
+.djp-layer-number {
+	position: absolute;
+	top: 1.2em;
+	left: 1.2em;
+	display: grid;
+	place-items: center;
+	width: 2.15em;
+	height: 2.15em;
+	border-radius: 0.65em;
+	background: var(--djp-soft);
+	color: var(--djp-brand);
+	font-weight: 700;
+}
+
+.djp-stat-card {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+	min-width: 0;
+	padding: 1.25em;
+	border: 0.0625em solid var(--djp-border);
+	border-radius: 0.75em;
+	background: var(--djp-surface);
+	box-shadow: 0 0.25em 1em rgba(23, 32, 51, 0.04);
+	transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.djp-stat-card:hover {
+	transform: translateY(-0.125em);
+	box-shadow: 0 0.55em 1.4em rgba(23, 32, 51, 0.08);
+}
+
+.djp-stat-card > .dashicons {
+	display: grid;
+	place-items: center;
+	width: 2.25em;
+	height: 2.25em;
+	border-radius: 0.65em;
+	background: var(--djp-soft);
+	color: var(--djp-brand);
+	font-size: 1.25em;
+}
+
+.djp-stat-card strong,
+.djp-stat-card span {
+	display: block;
+}
+
+.djp-stat-card strong {
+	font-size: 1.45em;
+	line-height: 1.2;
+}
+
+.djp-stat-card div span {
+	margin-top: 0.25em;
+	color: var(--djp-muted);
+	font-size: 0.84em;
+}
+
+.djp-content-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.55fr) minmax(17em, 0.85fr);
+	gap: 1.25em;
+	margin: 1.25em 0;
+}
+
+.djp-panel {
+	padding: 1.5em;
+	border: 0.0625em solid var(--djp-border);
+	border-radius: 0.85em;
+	background: var(--djp-surface);
+	box-shadow: 0 0.35em 1.25em rgba(23, 32, 51, 0.05);
+}
+
+.djp-panel h2:first-child,
+.djp-panel h3:first-child {
+	margin-top: 0;
+}
+
+.djp-panel-primary {
+	border-top: 0.25em solid var(--djp-brand);
+}
+
+.djp-panel .button-primary {
+	min-height: 2.75em;
+	padding: 0 1.25em;
+	border-color: var(--djp-brand-dark);
+	background: var(--djp-brand);
+	font-weight: 600;
+}
+
+.djp-check-list {
+	margin: 1em 0;
+}
+
+.djp-check-list li {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6em;
+	margin: 0.8em 0;
+}
+
+.djp-check-list .dashicons {
+	color: #16834a;
+}
+
+.djp-admin-page .djp-next-run {
+	margin-top: 1.25em;
+	padding-top: 1em;
+	border-top: 0.0625em solid var(--djp-border);
+	color: var(--djp-muted);
+	font-size: 0.86em;
+}
+
+.djp-settings-panel,
+.djp-danger-zone {
+	margin-bottom: 1.25em;
+}
+
+.djp-danger-zone {
+	border-left: 0.25em solid #d63638;
+}
+
+.djp-log-viewer {
+	margin-top: 0.5em;
+}
+
+.djp-admin-page > h1 {
 	margin-bottom: 1.5em;
 	font-size: 1.75em;
 	font-weight: 600;
 }
 
-.wrap h2 {
+.djp-admin-page h2 {
 	margin-top: 2em;
 	margin-bottom: 1em;
 	font-size: 1.5em;
 }
 
-.wrap h3 {
+.djp-admin-page h3 {
 	margin-top: 1.5em;
 	margin-bottom: 0.75em;
 	font-size: 1.25em;
 }
 
-.wrap p {
+.djp-admin-page p {
 	max-width: 60em;
 	line-height: 1.6;
 }
@@ -43,11 +298,11 @@
    Forms
    ============================================ */
 
-.wrap form {
+.djp-admin-page form {
 	margin: 1.5em 0;
 }
 
-.wrap form p.description {
+.djp-admin-page form p.description {
 	margin-top: 0.5em;
 	color: #646970;
 	font-size: 0.9375em;
@@ -57,11 +312,11 @@
    Notices & Alerts
    ============================================ */
 
-.wrap .notice {
+.djp-admin-page .notice {
 	margin: 1em 0 1.5em;
 }
 
-.wrap .notice p {
+.djp-admin-page .notice p {
 	margin: 0.5em 0;
 }
 
@@ -84,6 +339,20 @@
 	padding: 0.375em 0.5em;
 }
 
+.djp-admin-page .form-table select {
+	min-width: 17em;
+	min-height: 2.5em;
+	border-color: var(--djp-border);
+	border-radius: 0.45em;
+}
+
+.djp-admin-page input:focus,
+.djp-admin-page select:focus,
+.djp-admin-page textarea:focus {
+	border-color: var(--djp-brand);
+	box-shadow: 0 0 0 0.0625em var(--djp-brand);
+}
+
 .form-table .description {
 	display: block;
 	margin-top: 0.5em;
@@ -96,7 +365,7 @@
    Activity Log
    ============================================ */
 
-.wrap textarea[readonly] {
+.djp-admin-page textarea[readonly] {
 	width: 100%;
 	min-height: 31.25em;
 	max-height: 50em;
@@ -112,7 +381,7 @@
 	transition: border-color 0.2s ease;
 }
 
-.wrap textarea[readonly]:focus {
+.djp-admin-page textarea[readonly]:focus {
 	outline: none;
 	border-color: #2271b1;
 	box-shadow: inset 0 0.0625em 0.125em rgba(0, 0, 0, 0.05), 0 0 0 0.0625em rgba(34, 113, 177, 0.1);
@@ -138,8 +407,8 @@
    Buttons
    ============================================ */
 
-.wrap .button-primary:disabled,
-.wrap .button-primary[disabled] {
+.djp-admin-page .button-primary:disabled,
+.djp-admin-page .button-primary[disabled] {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
@@ -176,6 +445,25 @@
    ============================================ */
 
 @media screen and (max-width: 782px) {
+	.djp-hero {
+		padding: 1.5em;
+	}
+
+	.djp-brand-lockup {
+		align-items: flex-start;
+	}
+
+	.djp-stat-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.djp-layer-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.djp-content-grid {
+		grid-template-columns: 1fr;
+	}
 	.form-table th,
 	.form-table td {
 		display: block;
@@ -192,8 +480,22 @@
 		max-width: 15.625em;
 	}
 	
-	.wrap textarea[readonly] {
+	.djp-admin-page textarea[readonly] {
 		font-size: 0.75em;
+	}
+}
+
+@media screen and (max-width: 480px) {
+	.djp-hero {
+		flex-direction: column;
+	}
+
+	.djp-brand-lockup {
+		flex-direction: column;
+	}
+
+	.djp-stat-grid {
+		grid-template-columns: 1fr;
 	}
 }
 
@@ -202,13 +504,13 @@
    ============================================ */
 
 @media print {
-	.wrap form,
-	.wrap .button,
-	.wrap .notice {
+	.djp-admin-page form,
+	.djp-admin-page .button,
+	.djp-admin-page .notice {
 		display: none;
 	}
 	
-	.wrap textarea[readonly] {
+	.djp-admin-page textarea[readonly] {
 		border: none;
 		box-shadow: none;
 		font-size: 0.625em;

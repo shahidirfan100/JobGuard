@@ -29,7 +29,10 @@ class Duplicate_Checker {
 	private const META_PERIODIC_CHECKED         = '_adp_published_job_checked';
 	private const TRANSIENT_DRAFT_LOCK          = 'adp_draft_queue_lock';
 	private const CRON_DRAFT_QUEUE              = 'adp_process_draft_queue_event';
-	private const CANDIDATE_BATCH_SIZE          = 200;
+	private const CANDIDATE_BATCH_SIZE          = 100;
+
+	public const DRAFT_STATUSES = array( 'draft', 'pending', 'pending_payment', 'pending_approval' );
+	private const MAX_CANDIDATES                = 200;
 
 	/**
 	 * Plugin settings.
@@ -45,13 +48,10 @@ class Duplicate_Checker {
 	 */
 	public function __construct() {
 		// Load settings from the database.
-		$this->settings = get_option(
-			self::OPTION_SETTINGS,
-			array(
-				'adp_title_similarity' => 95,
-				'adp_batch_size'       => 50,
-				'adp_scan_interval'    => 120,
-			)
+		$stored_settings = get_option( self::OPTION_SETTINGS, array() );
+		$this->settings  = wp_parse_args(
+			is_array( $stored_settings ) ? $stored_settings : array(),
+			DJP_DEFAULT_SETTINGS
 		);
 	}
 
@@ -66,35 +66,21 @@ class Duplicate_Checker {
 	 * @param bool     $update  Whether this is an existing post being updated.
 	 */
 	public function queue_draft_check( $post_id, $post, $update ) {
-		// Skip revisions and autosaves.
-		if ( wp_is_post_revision( $post_id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! in_array( $post->post_status, self::DRAFT_STATUSES, true ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 
-		// Queue jobs that are in pre-published states.
-		$pre_publish_statuses = array( 'draft', 'pending', 'pending_payment', 'pending_approval' );
+		$queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+		$queue = is_array( $queue ) ? $queue : array();
 
-		if ( in_array( $post->post_status, $pre_publish_statuses, true ) ) {
-			// Get the current queue from the database.
-			$queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+		if ( ! in_array( $post_id, $queue, true ) ) {
+			$queue[] = $post_id;
+			update_option( self::OPTION_DRAFT_QUEUE, $queue, false );
+		}
 
-			// Add the job ID if it's not already in the queue.
-			if ( ! in_array( $post_id, $queue, true ) ) {
-				$queue[] = $post_id;
-				update_option( self::OPTION_DRAFT_QUEUE, $queue, false ); // Don't autoload.
-				Logger::log( sprintf(
-					// translators: %1$d is post ID, %2$s is post status.
-					__( '--- [SENTRY] Queued Job #%1$d (status: %2$s) for background processing. ---', 'job-duplicate-check' ),
-					$post_id,
-					$post->post_status
-				) );
-			}
-
-			// Schedule an immediate background task to process the queue.
-			if ( ! wp_next_scheduled( self::CRON_DRAFT_QUEUE ) && ! get_transient( self::TRANSIENT_DRAFT_LOCK ) ) {
-				wp_schedule_single_event( time() + 5, self::CRON_DRAFT_QUEUE ); // 5s delay.
-				Logger::log( __( '[SENTRY] Scheduled immediate draft queue processing.', 'job-duplicate-check' ) );
-			}
+		// Let importers finish saving their fields before the worker reads them.
+		if ( ! wp_next_scheduled( self::CRON_DRAFT_QUEUE ) && ! get_transient( self::TRANSIENT_DRAFT_LOCK ) ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::CRON_DRAFT_QUEUE );
 		}
 	}
 
@@ -107,9 +93,11 @@ class Duplicate_Checker {
 	 * @return int|false Duplicate post ID if found, false otherwise.
 	 */
 	public function find_duplicate_job( $post_id, $limit_to_statuses = null ) {
-		$post_title = get_post_field( 'post_title', $post_id, 'raw' );
-		$title   = trim( strtolower( remove_accents( $post_title ) ) );
-		$company = trim( strtolower( remove_accents( get_post_meta( $post_id, '_company_name', true ) ) ) );
+		$post_title    = get_post_field( 'post_title', $post_id, 'raw' );
+		$company_value = get_post_meta( $post_id, '_company_name', true );
+		$company_raw   = is_scalar( $company_value ) ? trim( (string) $company_value ) : '';
+		$title         = $this->normalize_match_value( $post_title );
+		$company       = $this->normalize_match_value( $company_raw );
 
 		if ( empty( $title ) || empty( $company ) ) {
 			return false;
@@ -131,6 +119,7 @@ class Duplicate_Checker {
 			'orderby'                => 'ID',
 			'order'                  => 'ASC',
 			'fields'                 => 'ids',
+			'posts_per_page'         => self::MAX_CANDIDATES,
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
@@ -146,16 +135,16 @@ class Duplicate_Checker {
 				'relation' => 'AND',
 				array(
 					'key'   => '_company_name',
-					'value' => $company,
+						'value' => $company_raw,
 				),
 				array(
 					'key'   => '_job_location',
-					'value' => $location_context['location_text'],
+						'value' => $location_context['location_raw'],
 				),
 			);
 			$potential_duplicates = array_merge(
 				$potential_duplicates,
-				$this->collect_candidate_ids( $base_args, $args_loc )
+				get_posts( $args_loc )
 			);
 		}
 
@@ -166,7 +155,7 @@ class Duplicate_Checker {
 			$args_region['meta_query'] = array(
 				array(
 					'key'   => '_company_name',
-					'value' => $company,
+						'value' => $company_raw,
 				),
 			);
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -179,7 +168,7 @@ class Duplicate_Checker {
 			);
 			$potential_duplicates = array_merge(
 				$potential_duplicates,
-				$this->collect_candidate_ids( $base_args, $args_region )
+				get_posts( $args_region )
 			);
 		}
 
@@ -192,12 +181,13 @@ class Duplicate_Checker {
 
 		// Get similarity threshold from settings.
 		$title_threshold = (int) $this->settings['adp_title_similarity'];
+		$title_length    = strlen( $title );
 
 		foreach ( array_chunk( $potential_duplicates, self::CANDIDATE_BATCH_SIZE ) as $candidate_chunk ) {
 			$potential_duplicates_posts = get_posts(
 				array(
 					'post_type'              => 'job_listing',
-					'post_status'            => 'any',
+					'post_status'            => $statuses_to_check,
 					'posts_per_page'         => count( $candidate_chunk ),
 					'post__in'               => $candidate_chunk,
 					'orderby'                => 'ID',
@@ -209,58 +199,24 @@ class Duplicate_Checker {
 			);
 
 			foreach ( $potential_duplicates_posts as $existing_post ) {
-				$existing_title = trim( strtolower( remove_accents( $existing_post->post_title ) ) );
-				$max_len        = max( strlen( $title ), strlen( $existing_title ) );
+				$existing_title = $this->normalize_match_value( $existing_post->post_title );
+				$existing_length = strlen( $existing_title );
+				$max_len         = max( $title_length, $existing_length );
 
-				if ( 0 === $max_len ) {
+				// Length difference is a lower bound on edit distance.
+				if ( 100 * abs( $title_length - $existing_length ) > ( 100 - $title_threshold ) * $max_len ) {
 					continue;
 				}
 
 				$title_similarity = 100 - ( ( levenshtein( $title, $existing_title ) / $max_len ) * 100 );
 
-				if ( $title_similarity > $title_threshold ) {
+				if ( $title_similarity >= $title_threshold ) {
 					return $existing_post->ID;
 				}
 			}
 		}
 
 		return false;
-	}
-
-	/**
-	 * Collect candidate post IDs in batches to avoid unbounded queries.
-	 *
-	 * @since  8.0.0
-	 * @param  array $base_args  Base query args.
-	 * @param  array $query_args Query args for candidate matching.
-	 * @return array Candidate post IDs.
-	 */
-	private function collect_candidate_ids( $base_args, $query_args ) {
-		$candidate_ids = array();
-		$page          = 1;
-
-		do {
-			$batch_args = array_merge(
-				$base_args,
-				$query_args,
-				array(
-					'posts_per_page' => self::CANDIDATE_BATCH_SIZE,
-					'paged'          => $page,
-				)
-			);
-
-			$current_batch = get_posts( $batch_args );
-
-			if ( empty( $current_batch ) ) {
-				break;
-			}
-
-			$candidate_ids = array_merge( $candidate_ids, $current_batch );
-			$has_more      = count( $current_batch ) === self::CANDIDATE_BATCH_SIZE;
-			++$page;
-		} while ( $has_more );
-
-		return $candidate_ids;
 	}
 
 	/**
@@ -277,11 +233,12 @@ class Duplicate_Checker {
 			return false;
 		}
 
-		$title         = trim( $post->post_title );
-		$company       = trim( get_post_meta( $post_id, '_company_name', true ) );
+		$title         = $this->normalize_required_value( $post->post_title );
+		$company_value = get_post_meta( $post_id, '_company_name', true );
+		$company       = $this->normalize_required_value( $company_value );
 		$location_data = $this->maybe_repair_location_from_region( $post_id );
 
-		$is_location_missing = ! $location_data['has_specific_location'];
+		$is_location_missing = ! $location_data['has_specific_location'] && ! $location_data['region_lookup_failed'];
 		$is_data_missing     = empty( $title ) || empty( $company ) || $is_location_missing;
 
 		if ( $is_data_missing ) {
@@ -304,12 +261,23 @@ class Duplicate_Checker {
 				implode( ', ', $missing_parts )
 			) );
 
-			wp_update_post(
+			$result = wp_update_post(
 				array(
 					'ID'          => $post_id,
 					'post_status' => 'expired',
-				)
+				),
+				true
 			);
+
+			if ( is_wp_error( $result ) ) {
+				Logger::log( sprintf(
+					// translators: %1$d is post ID, %2$s is an error message.
+					__( '[DATA CHECK] Could not expire Job #%1$d: %2$s', 'job-duplicate-check' ),
+					$post_id,
+					$result->get_error_message()
+				) );
+				return false;
+			}
 
 			return true;
 		}
@@ -333,8 +301,12 @@ class Duplicate_Checker {
 	 * }
 	 */
 	private function get_location_context( $post_id ) {
-		$location_text       = $this->normalize_location_value( get_post_meta( $post_id, '_job_location', true ) );
-		$region_terms        = wp_get_post_terms( $post_id, 'job_listing_region', array( 'fields' => 'all' ) );
+		$location_value      = get_post_meta( $post_id, '_job_location', true );
+		$location_raw        = is_scalar( $location_value ) ? trim( (string) $location_value ) : '';
+		$location_text       = $this->normalize_location_value( $location_raw );
+		$region_terms        = taxonomy_exists( 'job_listing_region' )
+			? wp_get_post_terms( $post_id, 'job_listing_region', array( 'fields' => 'all' ) )
+			: array();
 		$location_is_anywhere = $this->is_anywhere_value( $location_text );
 		$contains_anywhere   = $location_is_anywhere;
 		$region_id           = null;
@@ -354,7 +326,7 @@ class Duplicate_Checker {
 
 				if ( null === $region_id ) {
 					$region_id = (int) $term->term_id;
-					$region_name = $term_name;
+					$region_name = wp_strip_all_tags( (string) $term->name );
 				}
 
 				$has_non_any_region = true;
@@ -365,6 +337,8 @@ class Duplicate_Checker {
 		$is_location_missing   = ! $has_specific_location;
 
 		return array(
+			'region_lookup_failed' => is_wp_error( $region_terms ),
+			'location_raw'        => $location_raw,
 			'location_text'       => $location_text,
 			'region_id'           => $region_id,
 			'region_name'         => $region_name,
@@ -373,6 +347,36 @@ class Duplicate_Checker {
 			'has_non_any_region'  => $has_non_any_region,
 			'has_specific_location' => $has_specific_location,
 		);
+	}
+
+	/**
+	 * Normalize a value used to decide whether required content is meaningful.
+	 *
+	 * @since  8.1.0
+	 * @param  mixed $value Raw value.
+	 * @return string
+	 */
+	private function normalize_required_value( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+
+		$value = html_entity_decode( (string) $value, ENT_QUOTES, get_bloginfo( 'charset' ) );
+		$value = wp_strip_all_tags( $value );
+		$value = preg_replace( '/[\s\x{00A0}\x{200B}]+/u', ' ', $value );
+
+		return trim( is_string( $value ) ? $value : '' );
+	}
+
+	/**
+	 * Normalize a value for case-insensitive title comparison.
+	 *
+	 * @since  8.1.0
+	 * @param  mixed $value Raw value.
+	 * @return string
+	 */
+	private function normalize_match_value( $value ) {
+		return strtolower( remove_accents( $this->normalize_required_value( $value ) ) );
 	}
 
 	/**
@@ -416,6 +420,10 @@ class Duplicate_Checker {
 	 * @return string
 	 */
 	private function normalize_location_value( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+
 		$normalized = remove_accents( (string) $value );
 		$normalized = str_replace( "\xc2\xa0", ' ', $normalized );
 		$normalized = wp_strip_all_tags( $normalized );

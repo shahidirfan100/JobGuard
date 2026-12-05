@@ -1,9 +1,9 @@
 /**
- * Admin JavaScript for Duplicate Job Prevention plugin
+ * Admin JavaScript for JobGuard
  * Lightweight, vanilla JS with jQuery fallback for WordPress compatibility
  *
  * @package DuplicateJobPrevention
- * @version 8.0.0
+ * @version 8.2.2
  */
 
 (function($) {
