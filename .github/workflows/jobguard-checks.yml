@@ -1,0 +1,42 @@
+name: JobGuard checks
+on:
+  pull_request:
+    branches: [main, work/sync-plugin-8.2.2]
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  wordpress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Lint PHP and JavaScript
+        run: |
+          git ls-files -z '*.php' | xargs -0 -n1 php -l
+          node --check assets/js/admin.js
+      - name: Set up disposable WordPress and WP Job Manager
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          sudo mysql --protocol=socket -e "CREATE DATABASE jobguard_test; CREATE USER 'jobguard_test'@'localhost' IDENTIFIED BY 'jobguard-fixture'; GRANT ALL ON jobguard_test.* TO 'jobguard_test'@'localhost';"
+          curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/wp.phar"
+          mkdir -p "$RUNNER_TEMP/jobguard-wp"
+          cd "$RUNNER_TEMP/jobguard-wp"
+          php "$RUNNER_TEMP/wp.phar" core download
+          php "$RUNNER_TEMP/wp.phar" config create --dbname=jobguard_test --dbuser=jobguard_test --dbpass=jobguard-fixture
+          php "$RUNNER_TEMP/wp.phar" config set WP_DEBUG true --raw
+          php "$RUNNER_TEMP/wp.phar" config set WP_HTTP_BLOCK_EXTERNAL true --raw
+          php "$RUNNER_TEMP/wp.phar" core install --url=http://localhost --title=JobGuard --admin_user=fixture --admin_password=fixture-only --admin_email=fixture@example.invalid --skip-email
+          php "$RUNNER_TEMP/wp.phar" config delete WP_HTTP_BLOCK_EXTERNAL
+          php "$RUNNER_TEMP/wp.phar" plugin install wp-job-manager
+          php "$RUNNER_TEMP/wp.phar" config set WP_HTTP_BLOCK_EXTERNAL true --raw
+          ln -s "$GITHUB_WORKSPACE" wp-content/plugins/job-duplicate-check
+          php "$RUNNER_TEMP/wp.phar" plugin activate wp-job-manager job-duplicate-check
+      - name: Check importer timing and draft queue
+        working-directory: ${{ runner.temp }}/jobguard-wp
+        run: php "$RUNNER_TEMP/wp.phar" eval-file "$GITHUB_WORKSPACE/tests/jobguard-smoke.php"

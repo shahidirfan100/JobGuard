@@ -54,7 +54,9 @@ class Main {
 	public function __construct() {
 		$this->load_dependencies();
 		$this->set_locale();
-		$this->define_admin_hooks();
+		if ( is_admin() ) {
+			$this->define_admin_hooks();
+		}
 		$this->define_cron_hooks();
 		$this->define_core_hooks();
 	}
@@ -66,10 +68,6 @@ class Main {
 	 * @access private
 	 */
 	private function load_dependencies() {
-		// Admin classes.
-		require_once DJP_PLUGIN_DIR . 'includes/admin/class-admin.php';
-		require_once DJP_PLUGIN_DIR . 'includes/admin/class-settings.php';
-
 		// Core functionality.
 		require_once DJP_PLUGIN_DIR . 'includes/core/class-duplicate-checker.php';
 		require_once DJP_PLUGIN_DIR . 'includes/core/class-logger.php';
@@ -97,6 +95,9 @@ class Main {
 	 * @access private
 	 */
 	private function define_admin_hooks() {
+		require_once DJP_PLUGIN_DIR . 'includes/admin/class-admin.php';
+		require_once DJP_PLUGIN_DIR . 'includes/admin/class-settings.php';
+
 		$admin = new Admin\Admin();
 
 		$this->add_action( 'admin_menu', $admin, 'register_admin_menu' );
@@ -139,7 +140,6 @@ class Main {
 		$duplicate_checker = new Core\Duplicate_Checker();
 
 		$this->add_action( 'save_post_job_listing', $duplicate_checker, 'queue_draft_check', 10, 3 );
-		$this->add_action( 'wp_after_insert_post', $duplicate_checker, 'guard_published_job', 999, 4 );
 	}
 
 	/**

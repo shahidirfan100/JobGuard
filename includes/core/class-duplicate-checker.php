@@ -30,6 +30,8 @@ class Duplicate_Checker {
 	private const TRANSIENT_DRAFT_LOCK          = 'adp_draft_queue_lock';
 	private const CRON_DRAFT_QUEUE              = 'adp_process_draft_queue_event';
 	private const CANDIDATE_BATCH_SIZE          = 100;
+
+	public const DRAFT_STATUSES = array( 'draft', 'pending', 'pending_payment', 'pending_approval' );
 	private const MAX_CANDIDATES                = 200;
 
 	/**
@@ -64,62 +66,22 @@ class Duplicate_Checker {
 	 * @param bool     $update  Whether this is an existing post being updated.
 	 */
 	public function queue_draft_check( $post_id, $post, $update ) {
-		// Skip revisions and autosaves.
-		if ( wp_is_post_revision( $post_id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! in_array( $post->post_status, self::DRAFT_STATUSES, true ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 
-		// Queue pre-published and newly published jobs. The publish guard below
-		// handles required fields synchronously; duplicate matching stays in cron.
-		$pre_publish_statuses = array( 'draft', 'pending', 'pending_payment', 'pending_approval', 'publish' );
+		$queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+		$queue = is_array( $queue ) ? $queue : array();
 
-		if ( in_array( $post->post_status, $pre_publish_statuses, true ) ) {
-			// Get the current queue from the database.
-			$queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
-			$queue = is_array( $queue ) ? $queue : array();
-
-			// Add the job ID if it's not already in the queue.
-			if ( ! in_array( $post_id, $queue, true ) ) {
-				$queue[] = $post_id;
-				update_option( self::OPTION_DRAFT_QUEUE, $queue, false ); // Don't autoload.
-				Logger::log( sprintf(
-					// translators: %1$d is post ID, %2$s is post status.
-					__( '--- [SENTRY] Queued Job #%1$d (status: %2$s) for background processing. ---', 'job-duplicate-check' ),
-					$post_id,
-					$post->post_status
-				) );
-			}
-
-			// Schedule an immediate background task to process the queue.
-			if ( ! wp_next_scheduled( self::CRON_DRAFT_QUEUE ) && ! get_transient( self::TRANSIENT_DRAFT_LOCK ) ) {
-				wp_schedule_single_event( time() + 5, self::CRON_DRAFT_QUEUE ); // 5s delay.
-				Logger::log( __( '[SENTRY] Scheduled immediate draft queue processing.', 'job-duplicate-check' ) );
-			}
-		}
-	}
-
-	/**
-	 * Immediately expire an incomplete job when it transitions to publish.
-	 *
-	 * This intentionally performs only the inexpensive required-field check in
-	 * the publishing request. Duplicate comparisons remain background work.
-	 *
-	 * @since 8.1.0
-	 * @param int           $post_id     Post ID.
-	 * @param \WP_Post      $post        Post object after the save.
-	 * @param bool          $update      Whether an existing post was updated.
-	 * @param \WP_Post|null $post_before Post object before the update, or null.
-	 */
-	public function guard_published_job( $post_id, $post, $update, $post_before ) {
-		if ( ! $post instanceof \WP_Post || 'job_listing' !== $post->post_type ) {
-			return;
+		if ( ! in_array( $post_id, $queue, true ) ) {
+			$queue[] = $post_id;
+			update_option( self::OPTION_DRAFT_QUEUE, $queue, false );
 		}
 
-		if ( 'publish' !== $post->post_status ) {
-			return;
+		// Let importers finish saving their fields before the worker reads them.
+		if ( ! wp_next_scheduled( self::CRON_DRAFT_QUEUE ) && ! get_transient( self::TRANSIENT_DRAFT_LOCK ) ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::CRON_DRAFT_QUEUE );
 		}
-
-		$this->expire_job_if_data_is_missing( $post_id );
 	}
 
 	/**
@@ -157,6 +119,7 @@ class Duplicate_Checker {
 			'orderby'                => 'ID',
 			'order'                  => 'ASC',
 			'fields'                 => 'ids',
+			'posts_per_page'         => self::MAX_CANDIDATES,
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
@@ -181,7 +144,7 @@ class Duplicate_Checker {
 			);
 			$potential_duplicates = array_merge(
 				$potential_duplicates,
-				$this->collect_candidate_ids( $base_args, $args_loc )
+				get_posts( $args_loc )
 			);
 		}
 
@@ -205,7 +168,7 @@ class Duplicate_Checker {
 			);
 			$potential_duplicates = array_merge(
 				$potential_duplicates,
-				$this->collect_candidate_ids( $base_args, $args_region )
+				get_posts( $args_region )
 			);
 		}
 
@@ -218,12 +181,13 @@ class Duplicate_Checker {
 
 		// Get similarity threshold from settings.
 		$title_threshold = (int) $this->settings['adp_title_similarity'];
+		$title_length    = strlen( $title );
 
 		foreach ( array_chunk( $potential_duplicates, self::CANDIDATE_BATCH_SIZE ) as $candidate_chunk ) {
 			$potential_duplicates_posts = get_posts(
 				array(
 					'post_type'              => 'job_listing',
-					'post_status'            => 'any',
+					'post_status'            => $statuses_to_check,
 					'posts_per_page'         => count( $candidate_chunk ),
 					'post__in'               => $candidate_chunk,
 					'orderby'                => 'ID',
@@ -236,9 +200,11 @@ class Duplicate_Checker {
 
 			foreach ( $potential_duplicates_posts as $existing_post ) {
 				$existing_title = $this->normalize_match_value( $existing_post->post_title );
-				$max_len        = max( strlen( $title ), strlen( $existing_title ) );
+				$existing_length = strlen( $existing_title );
+				$max_len         = max( $title_length, $existing_length );
 
-				if ( 0 === $max_len ) {
+				// Length difference is a lower bound on edit distance.
+				if ( 100 * abs( $title_length - $existing_length ) > ( 100 - $title_threshold ) * $max_len ) {
 					continue;
 				}
 
@@ -251,46 +217,6 @@ class Duplicate_Checker {
 		}
 
 		return false;
-	}
-
-	/**
-	 * Collect candidate post IDs in batches to avoid unbounded queries.
-	 *
-	 * @since  8.0.0
-	 * @param  array $base_args  Base query args.
-	 * @param  array $query_args Query args for candidate matching.
-	 * @return array Candidate post IDs.
-	 */
-	private function collect_candidate_ids( $base_args, $query_args ) {
-		$candidate_ids = array();
-		$page          = 1;
-
-		do {
-			$batch_args = array_merge(
-				$base_args,
-				$query_args,
-				array(
-					'posts_per_page' => self::CANDIDATE_BATCH_SIZE,
-					'paged'          => $page,
-				)
-			);
-
-			$current_batch = get_posts( $batch_args );
-
-			if ( empty( $current_batch ) ) {
-				break;
-			}
-
-			$candidate_ids = array_merge( $candidate_ids, $current_batch );
-			if ( count( $candidate_ids ) >= self::MAX_CANDIDATES ) {
-				$candidate_ids = array_slice( $candidate_ids, 0, self::MAX_CANDIDATES );
-				break;
-			}
-			$has_more      = count( $current_batch ) === self::CANDIDATE_BATCH_SIZE;
-			++$page;
-		} while ( $has_more );
-
-		return $candidate_ids;
 	}
 
 	/**
@@ -312,7 +238,7 @@ class Duplicate_Checker {
 		$company       = $this->normalize_required_value( $company_value );
 		$location_data = $this->maybe_repair_location_from_region( $post_id );
 
-		$is_location_missing = ! $location_data['has_specific_location'];
+		$is_location_missing = ! $location_data['has_specific_location'] && ! $location_data['region_lookup_failed'];
 		$is_data_missing     = empty( $title ) || empty( $company ) || $is_location_missing;
 
 		if ( $is_data_missing ) {
@@ -411,6 +337,7 @@ class Duplicate_Checker {
 		$is_location_missing   = ! $has_specific_location;
 
 		return array(
+			'region_lookup_failed' => is_wp_error( $region_terms ),
 			'location_raw'        => $location_raw,
 			'location_text'       => $location_text,
 			'region_id'           => $region_id,
