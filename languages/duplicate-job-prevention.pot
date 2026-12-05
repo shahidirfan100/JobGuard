@@ -4,9 +4,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Duplicate Job Prevention 8.0.8\n"
-"Report-Msgid-Bugs-To: https://example.com/\n"
-"POT-Creation-Date: 2026-08-08 00:00:00+00:00\n"
+"Project-Id-Version: JobGuard 8.2.3\n"
+"Report-Msgid-Bugs-To: https://profiles.wordpress.org/shahidirfan100/\n"
+"POT-Creation-Date: 2026-12-05 00:00:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -159,4 +159,57 @@ msgstr ""
 
 #: includes/cron/class-cron-manager.php
 msgid "Batch complete. Last ID processed: %1$d. Found %2$d duplicates. Expired %3$d jobs due to missing data. Next batch scheduled."
+msgstr ""
+
+#: templates/admin/manual-scan.php
+msgid "Draft checks run in the background"
+msgstr ""
+
+#: templates/admin/manual-scan.php
+msgid "Find incomplete or duplicate listings in background batches."
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Checks drafted and pending jobs for a title, company, and specific location."
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Checks unmarked published listings, one batch at a time."
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Draft queue"
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Historical audit"
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Published recovery"
+msgstr ""
+
+#: templates/admin/settings.php
+msgid "Runs a full scan in the background when enabled or started manually."
+msgstr ""
+
+#: includes/admin/class-settings.php
+msgid "Checks one batch of unmarked published listings. Defaults to weekly; this is not a full audit."
+msgstr ""
+
+#: includes/admin/class-settings.php
+msgid "Full Scan Worker Interval"
+msgstr ""
+
+#: includes/admin/class-settings.php
+msgid "Time between background batches during a manual or scheduled full scan. Default: 120 seconds."
+msgstr ""
+
+msgid "Choose the batch size and when to run published recovery or full scans."
+msgstr ""
+
+msgid "Rechecks existing listings in batches. Off by default; start a manual scan when you need to review older listings."
+msgstr ""
+
+msgid "Clears the checked markers on published listings so future recovery batches can revisit them. Use after major data changes or while troubleshooting."
 msgstr ""

@@ -1,25 +1,27 @@
 name: JobGuard checks
 on:
   pull_request:
-    branches: [main, work/sync-plugin-8.2.2]
+    branches: [main]
   push:
     branches: [main]
 permissions: {}
 jobs:
   wordpress:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Lint PHP and JavaScript
+      - name: Lint and package
         run: |
           git ls-files -z '*.php' | xargs -0 -n1 php -l
           node --check assets/js/admin.js
-      - name: Set up disposable WordPress and WP Job Manager
+          node --check tests/admin-screens.cjs
+          python3 tests/package-plugin.py "$RUNNER_TEMP/jobguard-package"
+      - name: Install the ZIP into disposable WordPress
         run: |
           set -euo pipefail
           sudo systemctl start mysql
@@ -27,16 +29,52 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/wp.phar"
           mkdir -p "$RUNNER_TEMP/jobguard-wp"
           cd "$RUNNER_TEMP/jobguard-wp"
-          php "$RUNNER_TEMP/wp.phar" core download
-          php "$RUNNER_TEMP/wp.phar" config create --dbname=jobguard_test --dbuser=jobguard_test --dbpass=jobguard-fixture
-          php "$RUNNER_TEMP/wp.phar" config set WP_DEBUG true --raw
-          php "$RUNNER_TEMP/wp.phar" config set WP_HTTP_BLOCK_EXTERNAL true --raw
-          php "$RUNNER_TEMP/wp.phar" core install --url=http://localhost --title=JobGuard --admin_user=fixture --admin_password=fixture-only --admin_email=fixture@example.invalid --skip-email
-          php "$RUNNER_TEMP/wp.phar" config delete WP_HTTP_BLOCK_EXTERNAL
-          php "$RUNNER_TEMP/wp.phar" plugin install wp-job-manager
-          php "$RUNNER_TEMP/wp.phar" config set WP_HTTP_BLOCK_EXTERNAL true --raw
-          ln -s "$GITHUB_WORKSPACE" wp-content/plugins/job-duplicate-check
-          php "$RUNNER_TEMP/wp.phar" plugin activate wp-job-manager job-duplicate-check
-      - name: Check importer timing and draft queue
+          wp() { php "$RUNNER_TEMP/wp.phar" "$@"; }
+          wp core download
+          wp core version
+          php -v
+          wp config create --dbname=jobguard_test --dbuser=jobguard_test --dbpass=jobguard-fixture
+          wp config set WP_DEBUG true --raw
+          wp config set WP_DEBUG_LOG true --raw
+          wp config set DISABLE_WP_CRON true --raw
+          wp core install --url=http://localhost:8080 --title="Job Board Demo" --admin_user=fixture --admin_password=fixture-only --admin_email=fixture@example.invalid --skip-email
+          wp option update siteurl http://localhost:8080
+          wp option update home http://localhost:8080
+          wp plugin install wp-job-manager plugin-check
+          wp config set WP_HTTP_BLOCK_EXTERNAL true --raw
+          wp plugin install "$RUNNER_TEMP"/jobguard-package/job-duplicate-check-*.zip
+          wp plugin activate wp-job-manager plugin-check job-duplicate-check
+          wp plugin get wp-job-manager --field=version
+          wp user create viewer viewer@example.invalid --role=subscriber --user_pass=viewer-only
+      - name: Test import, duplicate handling, batch limits and saved settings
         working-directory: ${{ runner.temp }}/jobguard-wp
         run: php "$RUNNER_TEMP/wp.phar" eval-file "$GITHUB_WORKSPACE/tests/jobguard-smoke.php"
+      - name: Check PHP and directory compliance
+        working-directory: ${{ runner.temp }}/jobguard-wp
+        run: |
+          rc=0
+          php "$RUNNER_TEMP/wp.phar" plugin check job-duplicate-check --format=json > "$RUNNER_TEMP/jobguard-package/plugin-check.json" || rc=$?
+          cat "$RUNNER_TEMP/jobguard-package/plugin-check.json"
+          exit "$rc"
+      - name: Verify wp-admin and capture screenshots
+        if: ${{ !cancelled() && (success() || failure()) }}
+        working-directory: ${{ runner.temp }}/jobguard-wp
+        run: |
+          npm install --prefix "$RUNNER_TEMP/jobguard-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+          export NODE_PATH="$RUNNER_TEMP/jobguard-browser/node_modules"
+          export JOBGUARD_SCREENS="$RUNNER_TEMP/jobguard-screens"
+          mkdir -p "$JOBGUARD_SCREENS"
+          php -S 127.0.0.1:8080 -t . >"$RUNNER_TEMP/jobguard-http.log" 2>&1 &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://localhost:8080/wp-login.php -o /dev/null
+          node "$GITHUB_WORKSPACE/tests/admin-screens.cjs"
+          if test -f wp-content/debug.log; then
+            ! grep -E 'PHP (Fatal error|Warning|Parse error).*job-duplicate-check' wp-content/debug.log
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: jobguard-package-and-evidence
+          path: |
+            ${{ runner.temp }}/jobguard-package
+            ${{ runner.temp }}/jobguard-screens

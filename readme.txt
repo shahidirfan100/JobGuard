@@ -1,11 +1,10 @@
 === JobGuard – Duplicate Job Prevention ===
 Contributors: shahid
-Tags: jobs, duplicate, wpjobmanager, job-listings, prevention
+Tags: job listings, wp job manager, duplicate jobs, job board
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Requires Plugins: wp-job-manager
-Stable tag: 8.2.2
+Stable tag: 8.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,7 +59,7 @@ The draft worker keeps the published listing. In a published pair, the recovery 
 
 = Does this work with WP Job Manager? =
 
-Yes! The plugin is designed specifically for WP Job Manager and any plugin using the 'job_listing' post type.
+Yes. Install and activate WP Job Manager before activating JobGuard.
 
 = Will it slow down my site? =
 
@@ -84,11 +83,17 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 
 == Screenshots ==
 
-1. Manual Scan page - Start background scans and monitor progress
-2. Settings page - Configure similarity thresholds and performance options
-3. Activity Log - Recent scans, expiry decisions, and errors
+1. Manual Scan: draft queue, listing counts, and the full-scan controls.
+2. Protection Settings: matching threshold, batch limits, and recovery schedules.
+3. Activity Log: recent scans and expiry decisions from sample listings.
 
 == Changelog ==
+
+= 8.2.3 =
+* Corrected the admin guidance to describe background draft checks instead of immediate expiry on publish.
+* Fixed the dashboard heading contrast.
+* Clarified what the recovery schedule and full-scan worker interval control.
+* Updated directory documentation and screenshots.
 
 = 8.2.2 =
 * Removed immediate expiry on publish so importers can finish writing job metadata. The draft worker skips jobs that are no longer drafts or pending.
@@ -157,6 +162,9 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 * Admin interface and logging
 
 == Upgrade Notice ==
+
+= 8.2.3 =
+Clarifies the existing background scan behavior; saved settings are preserved.
 
 = 8.2.2 =
 Uses the lower-impact schedule shown in JobGuard settings for new or previously unset values without overwriting administrator choices.

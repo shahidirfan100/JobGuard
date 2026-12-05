@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div>
 				<p class="djp-eyebrow"><?php esc_html_e( 'Job board integrity', 'job-duplicate-check' ); ?></p>
 				<h1><?php esc_html_e( 'JobGuard', 'job-duplicate-check' ); ?></h1>
-				<p><?php esc_html_e( 'Prevent incomplete and duplicate job listings without putting full-site scans on normal page requests.', 'job-duplicate-check' ); ?></p>
+				<p><?php esc_html_e( 'Find incomplete or duplicate listings in background batches.', 'job-duplicate-check' ); ?></p>
 			</div>
 		</div>
 		<span class="djp-version"><?php echo esc_html( 'v' . DJP_VERSION ); ?></span>
@@ -77,7 +77,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<aside class="djp-panel">
 			<h2><?php esc_html_e( 'Protection status', 'job-duplicate-check' ); ?></h2>
 			<ul class="djp-check-list">
-				<li><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Immediate required-field guard on publish', 'job-duplicate-check' ); ?></li>
+				<li><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Draft checks run in the background', 'job-duplicate-check' ); ?></li>
 				<li><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Bounded background duplicate checks', 'job-duplicate-check' ); ?></li>
 				<li><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Configurable recovery and full-audit schedules', 'job-duplicate-check' ); ?></li>
 			</ul>

@@ -23,7 +23,7 @@ function jobguard_fixture( $title, $status = 'draft', $with_meta = true ) {
 	return $id;
 }
 
-jobguard_check( '8.2.2' === DJP_VERSION && post_type_exists( 'job_listing' ), 'JobGuard and WP Job Manager active' );
+jobguard_check( '8.2.3' === DJP_VERSION && post_type_exists( 'job_listing' ), 'JobGuard and WP Job Manager active' );
 $published = jobguard_fixture( 'Platform engineer', 'publish', false );
 jobguard_check( 'publish' === get_post_status( $published ), 'post insert does not expire job before importer writes meta' );
 update_post_meta( $published, '_company_name', 'Fixture Company' );
@@ -51,3 +51,24 @@ $log = get_option( 'djp_activity_log' );
 jobguard_check( 4 === count( $log ), 'batch records two summaries and two expiry decisions, no per-draft chatter' );
 ( new Cron_Manager() )->process_draft_queue();
 jobguard_check( $log === get_option( 'djp_activity_log' ), 'empty queue leaves log untouched' );
+
+$settings = get_option( 'adp_settings' );
+jobguard_check( 20 === (int) $settings['adp_batch_size'], 'new install uses 20 jobs per batch' );
+$backlog = array();
+for ( $i = 1; $i <= 23; ++$i ) {
+ $backlog[] = wp_insert_post( array(
+  'post_title'  => 'Warehouse job ' . $i,
+  'post_type'   => 'job_listing',
+  'post_status' => 'draft',
+  'meta_input'  => array( '_company_name' => 'Warehouse fixture', '_job_location' => 'Fixture City' ),
+ ), true );
+}
+jobguard_check( $backlog === get_option( 'adp_draft_check_queue' ), 'backlog queues all 23 jobs in order' );
+( new Cron_Manager() )->process_draft_queue();
+jobguard_check( array_slice( $backlog, 20 ) === get_option( 'adp_draft_check_queue' ), 'one tick processes exactly 20 and preserves remaining work' );
+
+$settings['adp_batch_size'] = 12;
+update_option( 'adp_settings', $settings );
+require_once DJP_PLUGIN_DIR . 'includes/class-activator.php';
+DuplicateJobPrevention\Activator::activate();
+jobguard_check( 12 === (int) get_option( 'adp_settings' )['adp_batch_size'], 'activation preserves a saved administrator setting' );
