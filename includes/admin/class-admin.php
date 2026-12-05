@@ -134,22 +134,19 @@ class Admin {
 	 * @since 8.0.0
 	 */
 	public function handle_admin_actions() {
-		$action = '';
-		if ( isset( $_POST['adp_action'] ) ) {
-			$action = sanitize_key( wp_unslash( $_POST['adp_action'] ) );
+		if ( ! isset( $_POST['adp_action'] ) || ! is_string( $_POST['adp_action'] ) || ! current_user_can( 'manage_options' ) ) {
+			return;
 		}
+
+		$action = sanitize_key( wp_unslash( $_POST['adp_action'] ) );
 
 		// Handle manual scan.
 		if ( 'run_manual_scan' === $action ) {
 			// Verify nonce.
-			if ( ! isset( $_POST['adp_manual_run_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['adp_manual_run_nonce_field'] ) ), 'adp_manual_run_nonce' ) ) {
+			if ( ! isset( $_POST['adp_manual_run_nonce_field'] ) || ! is_string( $_POST['adp_manual_run_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['adp_manual_run_nonce_field'] ) ), 'adp_manual_run_nonce' ) ) {
 				wp_die( esc_html__( 'Security check failed', 'job-duplicate-check' ) );
 			}
 
-			// Check permissions.
-			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'job-duplicate-check' ) );
-			}
 
 			if ( Cron_Manager::start_manual_scan() ) {
 				$this->show_admin_notice(
@@ -167,14 +164,10 @@ class Admin {
 		// Handle clear log.
 		if ( 'clear_log' === $action ) {
 			// Verify nonce.
-			if ( ! isset( $_POST['adp_clear_log_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['adp_clear_log_nonce_field'] ) ), 'adp_clear_log_nonce' ) ) {
+			if ( ! isset( $_POST['adp_clear_log_nonce_field'] ) || ! is_string( $_POST['adp_clear_log_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['adp_clear_log_nonce_field'] ) ), 'adp_clear_log_nonce' ) ) {
 				wp_die( esc_html__( 'Security check failed', 'job-duplicate-check' ) );
 			}
 
-			// Check permissions.
-			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'job-duplicate-check' ) );
-			}
 
 			Logger::clear_log();
 			$this->show_admin_notice(
@@ -186,18 +179,14 @@ class Admin {
 		// Handle reset scan flags.
 		if ( 'reset_scan_flags' === $action ) {
 			// Verify nonce.
-			if ( ! isset( $_POST['adp_reset_flags_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['adp_reset_flags_nonce_field'] ) ), 'adp_reset_flags_nonce' ) ) {
+			if ( ! isset( $_POST['adp_reset_flags_nonce_field'] ) || ! is_string( $_POST['adp_reset_flags_nonce_field'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['adp_reset_flags_nonce_field'] ) ), 'adp_reset_flags_nonce' ) ) {
 				wp_die( esc_html__( 'Security check failed', 'job-duplicate-check' ) );
 			}
 
-			// Check permissions.
-			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'job-duplicate-check' ) );
-			}
 
 			Duplicate_Checker::reset_all_scan_flags();
 			$this->show_admin_notice(
-				__( 'All periodic scan flags have been reset. All jobs will be re-scanned by the periodic process.', 'job-duplicate-check' ),
+				__( 'All periodic scan flags have been reset. The next recovery scan will check an unmarked batch.', 'job-duplicate-check' ),
 				'success'
 			);
 		}

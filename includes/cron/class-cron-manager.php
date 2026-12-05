@@ -228,9 +228,7 @@ class Cron_Manager {
 	 * @since 8.0.0
 	 */
 	public function process_draft_queue() {
-		// Use a transient as a lock.
 		if ( get_transient( self::TRANSIENT_DRAFT_LOCK ) ) {
-			Logger::log( __( '[GUARDIAN] Draft processing is already running. Will not start a new process.', 'job-duplicate-check' ) );
 			return;
 		}
 
@@ -240,7 +238,6 @@ class Cron_Manager {
 		$queue = is_array( $queue ) ? array_values( array_unique( array_filter( array_map( 'absint', $queue ) ) ) ) : array();
 
 		if ( empty( $queue ) ) {
-			Logger::log( __( '[GUARDIAN] Draft queue is empty. Nothing to process.', 'job-duplicate-check' ) );
 			delete_transient( self::TRANSIENT_DRAFT_LOCK );
 			return;
 		}
@@ -290,22 +287,9 @@ class Cron_Manager {
 	private function process_single_draft_job( $post_id ) {
 		$post = get_post( $post_id );
 
-		if ( ! $post ) {
-			Logger::log( sprintf(
-				// translators: %d is the post ID.
-				__( '[GUARDIAN] Job #%d not found. Skipping.', 'job-duplicate-check' ),
-				$post_id
-			) );
+		if ( ! $post || 'job_listing' !== $post->post_type || ! in_array( $post->post_status, Duplicate_Checker::DRAFT_STATUSES, true ) ) {
 			return;
 		}
-
-		Logger::log( sprintf(
-			// translators: %1$d is post ID, %2$s is post title, %3$s is post status.
-			__( '[GUARDIAN] Processing Job #%1$d (\'%2$s\'). Current status: \'%3$s\'.', 'job-duplicate-check' ),
-			$post_id,
-			$post->post_title,
-			$post->post_status
-		) );
 
 		// Check for missing data.
 		if ( $this->duplicate_checker->expire_job_if_data_is_missing( $post_id ) ) {
@@ -343,17 +327,15 @@ class Cron_Manager {
 						$post_id,
 						$result->get_error_message()
 					) );
+					return;
 				}
 			}
 
 			update_post_meta( $post_id, '_adp_is_confirmed_duplicate', '1' );
 		} else {
-			Logger::log( sprintf(
-				// translators: %d is the post ID.
-				__( '[GUARDIAN] No duplicate found for #%d.', 'job-duplicate-check' ),
-				$post_id
-			) );
-			delete_post_meta( $post_id, '_adp_is_confirmed_duplicate' );
+			if ( metadata_exists( 'post', $post_id, '_adp_is_confirmed_duplicate' ) ) {
+				delete_post_meta( $post_id, '_adp_is_confirmed_duplicate' );
+			}
 		}
 	}
 

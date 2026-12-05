@@ -9,20 +9,20 @@ Stable tag: 8.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Advanced duplicate job post detection and prevention system with intelligent matching, background processing, and comprehensive admin tools.
+Find incomplete and duplicate WP Job Manager listings in bounded background batches.
 
 == Description ==
 
-JobGuard is a professional WP Job Manager companion that identifies incomplete and duplicate job listings. It uses immediate required-field protection plus controlled background matching to keep job boards clean without aggressive full-site scans.
+JobGuard checks WP Job Manager drafts against published listings by company, location, and title. It checks drafts in the background and lets administrators schedule recovery or run a manual audit of existing listings.
 
 = Key Features =
 
-* **Automatic Duplicate Detection** - Monitors new job posts in real-time
+* **Automatic Duplicate Detection** - Checks saved drafts and pending listings in the background
 * **Intelligent Matching** - Uses title similarity, company name, and location matching
 * **Background Processing** - All scans run in the background via WordPress cron
 * **Flexible Scan Schedules** - Weekly recovery and disabled full audit by default, with independent frequency controls
 * **Performance Optimized** - Configurable batch sizes and intervals
-* **Comprehensive Logging** - Track all plugin activities in real-time
+* **Comprehensive Logging** - Review scan summaries and expiry decisions
 * **Translation Ready** - Fully internationalized
 
 = How It Works =
@@ -33,11 +33,10 @@ The plugin identifies duplicate jobs by matching:
 2. Location (text or taxonomy)
 3. Job title (configurable similarity threshold)
 
-When duplicates are found, the older job is automatically expired, keeping your job board clean and up-to-date.
+The draft worker keeps the published listing. In a published pair, the recovery or manual scan expires the older listing.
 
 = Background Scanning =
 
-* **Publish Guard** - Required fields checked immediately when a job is published
 * **Draft Queue** - Duplicate checks processed in controlled background batches
 * **Recovery Scan** - Weekly by default; configurable to 12 hours, daily, three days, weekly, or disabled
 * **Full Integrity Audit** - Disabled by default; configurable to weekly, monthly, or disabled
@@ -52,7 +51,7 @@ When duplicates are found, the older job is automatically expired, keeping your 
 
 == Installation ==
 
-1. Upload the plugin files to `/wp-content/plugins/duplicate-job-prevention`
+1. Upload the plugin files to `/wp-content/plugins/job-duplicate-check`
 2. Activate the plugin through the 'Plugins' screen in WordPress
 3. Go to JobGuard to configure protection and scan schedules
 4. Optionally, run a manual scan of existing jobs
@@ -65,11 +64,11 @@ Yes! The plugin is designed specifically for WP Job Manager and any plugin using
 
 = Will it slow down my site? =
 
-Required-field validation is a small immediate check when a job is published. Expensive duplicate comparisons and full scans run in bounded WordPress cron batches. You can configure batch sizes and intervals to match your server capabilities.
+JobGuard does not scan on public page loads or in the publishing request. Duplicate comparisons and full scans run in bounded WordPress cron batches. You can configure batch sizes and intervals to match your server capabilities.
 
 = What happens to duplicate jobs? =
 
-The older job in a duplicate pair is automatically set to 'expired' status. It's not deleted, so you can restore it if needed.
+JobGuard sets the losing listing to 'expired' rather than deleting it.
 
 = Can I customize the similarity threshold? =
 
@@ -77,7 +76,7 @@ Yes! Go to JobGuard > Settings to adjust the title similarity percentage (50-100
 
 = Does it work with job imports? =
 
-Yes. Required fields are checked immediately when an imported job reaches published status. Duplicate matching is queued in the background to avoid making import requests expensive.
+Import to drafts for routine background checks. Jobs that are already published when the draft worker runs are left to scheduled recovery or an administrator's manual scan.
 
 = What if I need to re-scan all jobs? =
 
@@ -87,11 +86,13 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 
 1. Manual Scan page - Start background scans and monitor progress
 2. Settings page - Configure similarity thresholds and performance options
-3. Activity Log - Real-time view of all plugin activities
+3. Activity Log - Recent scans, expiry decisions, and errors
 
 == Changelog ==
 
 = 8.2.2 =
+* Removed immediate expiry on publish so importers can finish writing job metadata. The draft worker skips jobs that are no longer drafts or pending.
+* Reduced routine log writes and combined each duplicate candidate lookup into a single bounded query.
 * Changed new-install defaults to 95% similarity, 20 jobs per batch, a 120-second queue worker, weekly recovery, disabled full audits, and oldest-first processing.
 * Centralized fallback settings so activation, runtime processing, sanitization, and the admin interface use the same defaults.
 * Preserved all existing administrator-saved settings during activation and upgrades.
