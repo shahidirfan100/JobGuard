@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl start mysql
-          sudo mysql --protocol=socket -e "CREATE DATABASE jobguard_test; CREATE USER 'jobguard_test'@'localhost' IDENTIFIED BY 'jobguard-fixture'; GRANT ALL ON jobguard_test.* TO 'jobguard_test'@'localhost';"
+          mysql --protocol=socket -uroot -proot -e "CREATE DATABASE jobguard_test; CREATE USER 'jobguard_test'@'localhost' IDENTIFIED BY 'jobguard-fixture'; GRANT ALL ON jobguard_test.* TO 'jobguard_test'@'localhost';"
           curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/wp.phar"
           mkdir -p "$RUNNER_TEMP/jobguard-wp"
           cd "$RUNNER_TEMP/jobguard-wp"
