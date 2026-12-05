@@ -38,6 +38,8 @@ jobs:
           wp config set WP_DEBUG_LOG true --raw
           wp config set DISABLE_WP_CRON true --raw
           wp core install --url=http://localhost:8080 --title="Job Board Demo" --admin_user=fixture --admin_password=fixture-only --admin_email=fixture@example.invalid --skip-email
+          wp option update siteurl http://localhost:8080
+          wp option update home http://localhost:8080
           wp plugin install wp-job-manager plugin-check
           wp config set WP_HTTP_BLOCK_EXTERNAL true --raw
           wp plugin install "$RUNNER_TEMP"/jobguard-package/job-duplicate-check-*.zip
