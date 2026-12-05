@@ -29,10 +29,9 @@ jobguard_require( 11 === (int) get_option( 'adp_settings' )['adp_batch_size'] &&
 jobguard_require( array( $id ) === get_option( 'adp_draft_check_queue' ), 'queued checks survive' );
 jobguard_require( $id === (int) get_option( 'adp_manual_scan_last_id' ) && 'ASC' === get_option( 'adp_manual_scan_order' ), 'scan progress and order survive' );
 jobguard_require( 'draft' === get_post_status( $id ) && '1' === get_post_meta( $id, '_adp_published_job_checked', true ), 'job and scan marker are unchanged' );
-jobguard_require( false === get_option( 'djp_legacy_log_migrated' ), 'old log has not yet been imported' );
 wp_set_current_user( get_user_by( 'login', 'fixture' )->ID );
 do_action( 'admin_init' );
-jobguard_require( false !== strpos( Logger::get_log_contents(), 'Legacy log migration fixture' ), 'admin visit imports the old activity log' );
+jobguard_require( 1 === substr_count( Logger::get_log_contents(), 'Legacy log migration fixture' ) && 1 === (int) get_option( 'djp_legacy_log_migrated' ), 'admin visit imports the old activity log' );
 $first = Logger::get_log_contents();
 do_action( 'admin_init' );
 jobguard_require( $first === Logger::get_log_contents(), 'admin revisit does not import the log again' );
