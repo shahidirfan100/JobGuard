@@ -2,8 +2,8 @@
 /**
  * Admin template - Activity Log page
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/templates/admin
+ * @package    JobGuard
+ * @subpackage JobGuard/templates/admin
  */
 
 // If this file is called directly, abort.

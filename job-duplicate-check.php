@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       JobGuard – Duplicate Job Prevention
+ * Plugin Name:       JobGuard
  * Plugin URI:        https://wordpress.org/plugins/job-duplicate-check/
  * Description:       Check WP Job Manager drafts and published listings for duplicates and missing fields in background batches.
- * Version:           8.2.3
+ * Version:           8.2.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  wp-job-manager
@@ -14,7 +14,7 @@
  * Text Domain:       job-duplicate-check
  * Domain Path:       /languages
  *
- * @package           DuplicateJobPrevention
+ * @package           JobGuard
  */
 
 // If this file is called directly, abort.
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Current plugin version.
  * Start Semantic Versioning at 8.0.0
  */
-define( 'DJP_VERSION', '8.2.3' );
+define( 'DJP_VERSION', '8.2.4' );
 
 /**
  * Default plugin settings.

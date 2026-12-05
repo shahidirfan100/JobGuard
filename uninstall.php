@@ -2,7 +2,7 @@
 /**
  * Fired when the plugin is uninstalled
  *
- * @package DuplicateJobPrevention
+ * @package JobGuard
  */
 
 // If uninstall not called from WordPress, then exit.
@@ -24,6 +24,7 @@ function job_duplicate_check_uninstall_cleanup() {
 	delete_option( 'adp_weekly_scan_last_id' );
 	delete_option( 'adp_weekly_scan_order' );
 	delete_option( 'djp_activity_log' );
+	delete_option( 'djp_legacy_log_migrated' );
 
 	// Delete all plugin transients.
 	delete_transient( 'adp_draft_queue_lock' );

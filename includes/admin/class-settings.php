@@ -2,8 +2,8 @@
 /**
  * Settings class
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/includes/admin
+ * @package    JobGuard
+ * @subpackage JobGuard/includes/admin
  */
 
 namespace DuplicateJobPrevention\Admin;

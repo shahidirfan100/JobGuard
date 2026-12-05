@@ -5,9 +5,13 @@ JobGuard checks drafts and pending WP Job Manager listings for missing fields an
 ## Install
 
 1. Install and activate [WP Job Manager](https://wordpress.org/plugins/wp-job-manager/).
-2. Download the named `job-duplicate-check-<version>.zip` under [GitHub Releases](../../releases). Do not use GitHub's source archive.
+2. Download the named `JobGuard-<version>.zip` under [GitHub Releases](../../releases). Do not use GitHub's source archive.
 3. In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**. Upload the ZIP and activate JobGuard.
 4. Open **JobGuard → Settings**. Test a normal import on staging before running a historical scan.
+
+## Upgrade from Duplicate Job Prevention
+
+Upload the ZIP and choose **Replace current with uploaded**. JobGuard uses the same WordPress plugin folder and entry file, so WordPress replaces the old code instead of adding a second plugin. Saved settings, queued checks, scan markers, and job records stay in place. The first administrator visit imports up to 100 lines from the old file-based log when available. The original file is left intact for rollback.
 
 ## How JobGuard handles listings
 

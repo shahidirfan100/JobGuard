@@ -2,7 +2,7 @@
 /**
  * Logger class for plugin activity.
  *
- * @package DuplicateJobPrevention
+ * @package JobGuard
  */
 
 namespace DuplicateJobPrevention\Core;
@@ -35,6 +35,51 @@ class Logger {
 		}
 
 		update_option( self::OPTION_LOG, $lines, false );
+	}
+
+	/**
+	 * Import the last entries from the old, file-based activity log once.
+	 * Keep the original file for rollback; never load an unbounded log.
+	 */
+	public static function migrate_legacy_log() {
+		if ( get_option( 'djp_legacy_log_migrated' ) ) {
+			return;
+		}
+
+		$uploads = wp_get_upload_dir();
+		if ( empty( $uploads['basedir'] ) ) {
+			return;
+		}
+
+		$path = $uploads['basedir'] . '/adp-plugin-log.log';
+		if ( ! is_link( $path ) && is_file( $path ) ) {
+			if ( ! is_readable( $path ) ) {
+				return;
+			}
+			$size = filesize( $path );
+			if ( false === $size ) {
+				return;
+			}
+			$offset = max( 0, $size - 65536 );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read only the bounded tail of a local legacy log.
+			$raw = file_get_contents( $path, false, null, $offset, 65536 );
+			if ( false === $raw ) {
+				return;
+			}
+			if ( $offset > 0 ) {
+				$newline = strpos( $raw, "\n" );
+				$raw = false === $newline ? '' : substr( $raw, $newline + 1 );
+			}
+			$old     = array_filter( array_map( 'sanitize_text_field', explode( "\n", $raw ) ) );
+			$current = get_option( self::OPTION_LOG, array() );
+			$current = is_array( $current ) ? $current : array();
+			$merged  = array_slice( array_merge( $old, $current ), -self::LOG_MAX_LINES );
+			if ( $merged !== $current && ! update_option( self::OPTION_LOG, $merged, false ) ) {
+				return;
+			}
+		}
+
+		add_option( 'djp_legacy_log_migrated', 1, '', false );
 	}
 
 	/** @return bool Whether the log option was deleted. */

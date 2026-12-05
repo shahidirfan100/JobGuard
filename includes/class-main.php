@@ -2,8 +2,8 @@
 /**
  * The core plugin class
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/includes
+ * @package    JobGuard
+ * @subpackage JobGuard/includes
  */
 
 namespace DuplicateJobPrevention;
@@ -101,6 +101,7 @@ class Main {
 		$admin = new Admin\Admin();
 
 		$this->add_action( 'admin_menu', $admin, 'register_admin_menu' );
+		$this->add_action( 'admin_init', $admin, 'migrate_legacy_log' );
 		$this->add_action( 'admin_init', $admin, 'handle_admin_actions' );
 		$this->add_action( 'admin_enqueue_scripts', $admin, 'enqueue_styles' );
 		$this->add_action( 'admin_enqueue_scripts', $admin, 'enqueue_scripts' );

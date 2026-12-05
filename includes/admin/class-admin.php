@@ -2,8 +2,8 @@
 /**
  * Admin class
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/includes/admin
+ * @package    JobGuard
+ * @subpackage JobGuard/includes/admin
  */
 
 namespace DuplicateJobPrevention\Admin;
@@ -126,6 +126,13 @@ class Admin {
 
 		// Load template.
 		include DJP_PLUGIN_DIR . 'templates/admin/activity-log.php';
+	}
+
+	/** Import an older activity log after an administrator opens wp-admin. */
+	public function migrate_legacy_log() {
+		if ( current_user_can( 'manage_options' ) ) {
+			Logger::migrate_legacy_log();
+		}
 	}
 
 	/**
@@ -260,7 +267,7 @@ class Admin {
 
 		printf(
 			'<div class="notice notice-error"><p><strong>%1$s</strong> %2$s</p></div>',
-			esc_html__( 'Duplicate Job Prevention is inactive:', 'job-duplicate-check' ),
+			esc_html__( 'JobGuard is inactive:', 'job-duplicate-check' ),
 			esc_html__( 'WP Job Manager must be installed and active so the job listing post type and expired status are available.', 'job-duplicate-check' )
 		);
 	}
