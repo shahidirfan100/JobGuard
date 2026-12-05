@@ -20,12 +20,16 @@ function job_duplicate_check_uninstall_cleanup() {
 	delete_option( 'adp_settings' );
 	delete_option( 'adp_draft_check_queue' );
 	delete_option( 'adp_manual_scan_last_id' );
+	delete_option( 'adp_manual_scan_order' );
 	delete_option( 'adp_weekly_scan_last_id' );
+	delete_option( 'adp_weekly_scan_order' );
+	delete_option( 'djp_activity_log' );
 
 	// Delete all plugin transients.
 	delete_transient( 'adp_draft_queue_lock' );
 	delete_transient( 'adp_manual_scan_lock' );
 	delete_transient( 'adp_weekly_scan_lock' );
+	delete_transient( 'djp_schedule_check' );
 
 	// Delete all plugin post meta.
 	$meta_keys = array(
@@ -55,8 +59,7 @@ function job_duplicate_check_uninstall_cleanup() {
 	$log_file   = $upload_dir['basedir'] . '/adp-plugin-log.log';
 
 	if ( file_exists( $log_file ) ) {
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-		unlink( $log_file );
+		wp_delete_file( $log_file );
 	}
 }
 

@@ -32,12 +32,12 @@ class Admin {
 	public function register_admin_menu() {
 		// Main menu page.
 		add_menu_page(
-			__( 'Duplicate Jobs', 'job-duplicate-check' ),
-			__( 'Duplicate Jobs', 'job-duplicate-check' ),
+			__( 'JobGuard', 'job-duplicate-check' ),
+			__( 'JobGuard', 'job-duplicate-check' ),
 			'manage_options',
 			'adp-main-page',
 			array( $this, 'render_manual_scan_page' ),
-			'dashicons-search',
+			DJP_PLUGIN_URL . 'assets/images/jobguard-menu-icon.svg',
 			6
 		);
 
@@ -84,6 +84,10 @@ class Admin {
 		}
 
 		$scan_in_progress = Cron_Manager::is_scan_running();
+		$dashboard_status = Cron_Manager::get_status_snapshot();
+		$post_counts      = wp_count_posts( 'job_listing' );
+		$published_count  = isset( $post_counts->publish ) ? (int) $post_counts->publish : 0;
+		$expired_count    = isset( $post_counts->expired ) ? (int) $post_counts->expired : 0;
 
 		// Load template.
 		include DJP_PLUGIN_DIR . 'templates/admin/manual-scan.php';
@@ -117,7 +121,7 @@ class Admin {
 
 		$log_content = Logger::get_log_contents();
 		if ( empty( $log_content ) ) {
-			$log_content = __( 'Log file is empty or does not exist.', 'job-duplicate-check' );
+			$log_content = __( 'No activity has been recorded yet.', 'job-duplicate-check' );
 		}
 
 		// Load template.
@@ -248,6 +252,27 @@ class Admin {
 				'confirmResetFlags' => __( 'Are you sure you want to reset all scan flags? This will cause all published jobs to be re-scanned on the next periodic scan.', 'job-duplicate-check' ),
 				'processingText'    => __( 'Processing...', 'job-duplicate-check' ),
 			)
+		);
+	}
+
+	/**
+	 * Show a clear dependency notice if WP Job Manager is unavailable.
+	 *
+	 * @since 8.1.0
+	 */
+	public function show_dependency_notice() {
+		if ( post_type_exists( 'job_listing' ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-error"><p><strong>%1$s</strong> %2$s</p></div>',
+			esc_html__( 'Duplicate Job Prevention is inactive:', 'job-duplicate-check' ),
+			esc_html__( 'WP Job Manager must be installed and active so the job listing post type and expired status are available.', 'job-duplicate-check' )
 		);
 	}
 

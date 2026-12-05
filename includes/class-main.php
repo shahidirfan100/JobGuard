@@ -103,6 +103,7 @@ class Main {
 		$this->add_action( 'admin_init', $admin, 'handle_admin_actions' );
 		$this->add_action( 'admin_enqueue_scripts', $admin, 'enqueue_styles' );
 		$this->add_action( 'admin_enqueue_scripts', $admin, 'enqueue_scripts' );
+		$this->add_action( 'admin_notices', $admin, 'show_dependency_notice' );
 
 		// Settings.
 		$settings = new Admin\Settings();
@@ -138,6 +139,7 @@ class Main {
 		$duplicate_checker = new Core\Duplicate_Checker();
 
 		$this->add_action( 'save_post_job_listing', $duplicate_checker, 'queue_draft_check', 10, 3 );
+		$this->add_action( 'wp_after_insert_post', $duplicate_checker, 'guard_published_job', 999, 4 );
 	}
 
 	/**

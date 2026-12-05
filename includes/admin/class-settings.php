@@ -71,8 +71,24 @@ class Settings {
 
 		add_settings_field(
 			'adp_scan_interval',
-			__( 'Scan Interval (seconds)', 'job-duplicate-check' ),
+			__( 'Queue Worker Interval', 'job-duplicate-check' ),
 			array( $this, 'render_scan_interval_field' ),
+			'adp-settings-page',
+			'adp_background_section'
+		);
+
+		add_settings_field(
+			'adp_recovery_frequency',
+			__( 'Recovery Scan', 'job-duplicate-check' ),
+			array( $this, 'render_recovery_frequency_field' ),
+			'adp-settings-page',
+			'adp_background_section'
+		);
+
+		add_settings_field(
+			'adp_full_scan_frequency',
+			__( 'Full Integrity Audit', 'job-duplicate-check' ),
+			array( $this, 'render_full_scan_frequency_field' ),
 			'adp-settings-page',
 			'adp_background_section'
 		);
@@ -92,7 +108,7 @@ class Settings {
 	 * @since 8.0.0
 	 */
 	public function render_background_section_description() {
-		echo '<p>' . esc_html__( 'Configure the performance and frequency of the manual and weekly background scans.', 'job-duplicate-check' ) . '</p>';
+		echo '<p>' . esc_html__( 'New and edited jobs are always protected. These controls only determine how often background recovery and historical audits run.', 'job-duplicate-check' ) . '</p>';
 	}
 
 	/**
@@ -102,7 +118,7 @@ class Settings {
 	 */
 	public function render_title_similarity_field() {
 		$settings = get_option( 'adp_settings', array() );
-		$value    = isset( $settings['adp_title_similarity'] ) ? (int) $settings['adp_title_similarity'] : 95;
+		$value    = isset( $settings['adp_title_similarity'] ) ? (int) $settings['adp_title_similarity'] : DJP_DEFAULT_SETTINGS['adp_title_similarity'];
 		?>
 		<input 
 			type="number" 
@@ -124,17 +140,17 @@ class Settings {
 	 */
 	public function render_batch_size_field() {
 		$settings = get_option( 'adp_settings', array() );
-		$value    = isset( $settings['adp_batch_size'] ) ? (int) $settings['adp_batch_size'] : 50;
+		$value    = isset( $settings['adp_batch_size'] ) ? (int) $settings['adp_batch_size'] : DJP_DEFAULT_SETTINGS['adp_batch_size'];
 		?>
 		<input 
 			type="number" 
 			name="adp_settings[adp_batch_size]" 
 			value="<?php echo esc_attr( $value ); ?>" 
 			min="5" 
-			max="500"
+			max="50"
 		/>
 		<p class="description">
-			<?php esc_html_e( 'The number of jobs to process in each batch during background scans (draft queue, manual, and weekly). (Default: 50)', 'job-duplicate-check' ); ?>
+			<?php esc_html_e( 'The number of jobs processed per background batch (queue, recovery, manual, and full audit). (Default: 20)', 'job-duplicate-check' ); ?>
 		</p>
 		<?php
 	}
@@ -146,7 +162,7 @@ class Settings {
 	 */
 	public function render_scan_interval_field() {
 		$settings = get_option( 'adp_settings', array() );
-		$value    = isset( $settings['adp_scan_interval'] ) ? (int) $settings['adp_scan_interval'] : 120;
+		$value    = isset( $settings['adp_scan_interval'] ) ? (int) $settings['adp_scan_interval'] : DJP_DEFAULT_SETTINGS['adp_scan_interval'];
 		?>
 		<input 
 			type="number" 
@@ -156,8 +172,58 @@ class Settings {
 			max="3600"
 		/>
 		<p class="description">
-			<?php esc_html_e( 'How often (in seconds) the background processor should run to check for a new batch. Minimum 60. (Default: 120)', 'job-duplicate-check' ); ?>
+			<?php esc_html_e( 'How often the lightweight worker checks for queued scan batches. This is not a full-site scan. Minimum 60 seconds. (Default: 120)', 'job-duplicate-check' ); ?>
 		</p>
+		<?php
+	}
+
+	/**
+	 * Render the recovery scan frequency field.
+	 *
+	 * @since 8.2.0
+	 */
+	public function render_recovery_frequency_field() {
+		$settings = get_option( 'adp_settings', array() );
+		$settings = is_array( $settings ) ? $settings : array();
+		$value    = isset( $settings['adp_recovery_frequency'] ) ? (string) $settings['adp_recovery_frequency'] : DJP_DEFAULT_SETTINGS['adp_recovery_frequency'];
+		$options  = array(
+			'twicedaily'     => __( 'Every 12 hours', 'job-duplicate-check' ),
+			'daily'          => __( 'Once daily', 'job-duplicate-check' ),
+			'djp_three_days' => __( 'Every three days', 'job-duplicate-check' ),
+			'weekly'         => __( 'Once weekly (Recommended)', 'job-duplicate-check' ),
+			'disabled'       => __( 'Disabled', 'job-duplicate-check' ),
+		);
+		?>
+		<select name="adp_settings[adp_recovery_frequency]">
+			<?php foreach ( $options as $option_value => $label ) : ?>
+				<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $value, $option_value ); ?>><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<p class="description"><?php esc_html_e( 'Checks published jobs not yet covered by the save queue. Once weekly is the default because new and edited jobs are protected automatically.', 'job-duplicate-check' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Render the historical full-audit frequency field.
+	 *
+	 * @since 8.2.0
+	 */
+	public function render_full_scan_frequency_field() {
+		$settings = get_option( 'adp_settings', array() );
+		$settings = is_array( $settings ) ? $settings : array();
+		$value    = isset( $settings['adp_full_scan_frequency'] ) ? (string) $settings['adp_full_scan_frequency'] : DJP_DEFAULT_SETTINGS['adp_full_scan_frequency'];
+		$options  = array(
+			'weekly'      => __( 'Once weekly', 'job-duplicate-check' ),
+			'djp_monthly' => __( 'Every 30 days', 'job-duplicate-check' ),
+			'disabled'    => __( 'Disabled (Recommended)', 'job-duplicate-check' ),
+		);
+		?>
+		<select name="adp_settings[adp_full_scan_frequency]">
+			<?php foreach ( $options as $option_value => $label ) : ?>
+				<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $value, $option_value ); ?>><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<p class="description"><?php esc_html_e( 'Rechecks all historical jobs in bounded batches. It is disabled by default because new and edited jobs are protected automatically; use a manual audit after bulk imports or major data changes.', 'job-duplicate-check' ); ?></p>
 		<?php
 	}
 
@@ -168,14 +234,19 @@ class Settings {
 	 */
 	public function render_scan_order_field() {
 		$settings = get_option( 'adp_settings', array() );
-		$value    = isset( $settings['adp_scan_order'] ) ? $settings['adp_scan_order'] : 'ASC';
+		$settings = is_array( $settings ) ? $settings : array();
+		$value    = DJP_DEFAULT_SETTINGS['adp_scan_order'];
+		if ( isset( $settings['adp_scan_order'] ) && is_scalar( $settings['adp_scan_order'] ) ) {
+			$value = strtoupper( (string) $settings['adp_scan_order'] );
+		}
+		$value    = 'DESC' === $value ? 'DESC' : 'ASC';
 		?>
 		<select name="adp_settings[adp_scan_order]">
 			<option value="ASC" <?php selected( $value, 'ASC' ); ?>><?php esc_html_e( 'Oldest First (ASC)', 'job-duplicate-check' ); ?></option>
 			<option value="DESC" <?php selected( $value, 'DESC' ); ?>><?php esc_html_e( 'Newest First (DESC)', 'job-duplicate-check' ); ?></option>
 		</select>
 		<p class="description">
-			<?php esc_html_e( 'Choose whether to scan from oldest jobs to newest, or newest jobs to oldest.', 'job-duplicate-check' ); ?>
+			<?php esc_html_e( 'Choose the processing order used by manual and scheduled full audits.', 'job-duplicate-check' ); ?>
 		</p>
 		<?php
 	}
@@ -188,10 +259,11 @@ class Settings {
 	 * @return array Sanitized settings.
 	 */
 	public function sanitize_settings( $input ) {
+		$input           = is_array( $input ) ? $input : array();
 		$sanitized_input = array();
 
 		// Sanitize title similarity.
-		$sanitized_input['adp_title_similarity'] = isset( $input['adp_title_similarity'] ) ? absint( $input['adp_title_similarity'] ) : 95;
+		$sanitized_input['adp_title_similarity'] = isset( $input['adp_title_similarity'] ) ? absint( $input['adp_title_similarity'] ) : DJP_DEFAULT_SETTINGS['adp_title_similarity'];
 		if ( $sanitized_input['adp_title_similarity'] < 50 ) {
 			$sanitized_input['adp_title_similarity'] = 50;
 		}
@@ -200,16 +272,16 @@ class Settings {
 		}
 
 		// Sanitize batch size.
-		$sanitized_input['adp_batch_size'] = isset( $input['adp_batch_size'] ) ? absint( $input['adp_batch_size'] ) : 50;
+		$sanitized_input['adp_batch_size'] = isset( $input['adp_batch_size'] ) ? absint( $input['adp_batch_size'] ) : DJP_DEFAULT_SETTINGS['adp_batch_size'];
 		if ( $sanitized_input['adp_batch_size'] < 5 ) {
 			$sanitized_input['adp_batch_size'] = 5;
 		}
-		if ( $sanitized_input['adp_batch_size'] > 500 ) {
-			$sanitized_input['adp_batch_size'] = 500;
+		if ( $sanitized_input['adp_batch_size'] > 50 ) {
+			$sanitized_input['adp_batch_size'] = 50;
 		}
 
 		// Sanitize scan interval.
-		$sanitized_input['adp_scan_interval'] = isset( $input['adp_scan_interval'] ) ? absint( $input['adp_scan_interval'] ) : 120;
+		$sanitized_input['adp_scan_interval'] = isset( $input['adp_scan_interval'] ) ? absint( $input['adp_scan_interval'] ) : DJP_DEFAULT_SETTINGS['adp_scan_interval'];
 		if ( $sanitized_input['adp_scan_interval'] < 60 ) {
 			$sanitized_input['adp_scan_interval'] = 60;
 		}
@@ -218,15 +290,45 @@ class Settings {
 		}
 
 		// Sanitize scan order.
-		$sanitized_input['adp_scan_order'] = ( isset( $input['adp_scan_order'] ) && 'DESC' === strtoupper( $input['adp_scan_order'] ) ) ? 'DESC' : 'ASC';
+		$scan_order = DJP_DEFAULT_SETTINGS['adp_scan_order'];
+		if ( isset( $input['adp_scan_order'] ) && is_scalar( $input['adp_scan_order'] ) ) {
+			$scan_order = strtoupper( (string) $input['adp_scan_order'] );
+		}
+		$sanitized_input['adp_scan_order'] = 'DESC' === $scan_order ? 'DESC' : 'ASC';
+
+		$allowed_recovery = array( 'twicedaily', 'daily', 'djp_three_days', 'weekly', 'disabled' );
+		$recovery_frequency = isset( $input['adp_recovery_frequency'] ) && is_scalar( $input['adp_recovery_frequency'] )
+			? sanitize_key( (string) $input['adp_recovery_frequency'] )
+			: DJP_DEFAULT_SETTINGS['adp_recovery_frequency'];
+		$sanitized_input['adp_recovery_frequency'] = in_array( $recovery_frequency, $allowed_recovery, true ) ? $recovery_frequency : DJP_DEFAULT_SETTINGS['adp_recovery_frequency'];
+
+		$allowed_full_scan = array( 'weekly', 'djp_monthly', 'disabled' );
+		$full_scan_frequency = isset( $input['adp_full_scan_frequency'] ) && is_scalar( $input['adp_full_scan_frequency'] )
+			? sanitize_key( (string) $input['adp_full_scan_frequency'] )
+			: DJP_DEFAULT_SETTINGS['adp_full_scan_frequency'];
+		$sanitized_input['adp_full_scan_frequency'] = in_array( $full_scan_frequency, $allowed_full_scan, true ) ? $full_scan_frequency : DJP_DEFAULT_SETTINGS['adp_full_scan_frequency'];
 
 		// Check if interval has changed and clear cron if needed.
 		$old_settings = get_option( 'adp_settings', array() );
-		$old_interval = isset( $old_settings['adp_scan_interval'] ) ? (int) $old_settings['adp_scan_interval'] : 120;
+		$old_settings = is_array( $old_settings ) ? $old_settings : array();
+		$old_interval = isset( $old_settings['adp_scan_interval'] ) ? (int) $old_settings['adp_scan_interval'] : DJP_DEFAULT_SETTINGS['adp_scan_interval'];
+		$old_recovery = isset( $old_settings['adp_recovery_frequency'] ) ? (string) $old_settings['adp_recovery_frequency'] : DJP_DEFAULT_SETTINGS['adp_recovery_frequency'];
+		$old_full_scan = isset( $old_settings['adp_full_scan_frequency'] ) ? (string) $old_settings['adp_full_scan_frequency'] : DJP_DEFAULT_SETTINGS['adp_full_scan_frequency'];
 
 		if ( $old_interval !== $sanitized_input['adp_scan_interval'] ) {
 			Logger::log( __( '[SETTINGS] Scan interval changed. Clearing batch processor cron to reschedule.', 'job-duplicate-check' ) );
 			wp_clear_scheduled_hook( 'adp_batch_processor_event' );
+			delete_transient( 'djp_schedule_check' );
+		}
+
+		if ( $old_recovery !== $sanitized_input['adp_recovery_frequency'] ) {
+			wp_clear_scheduled_hook( 'adp_periodic_cleanup_event' );
+			delete_transient( 'djp_schedule_check' );
+		}
+
+		if ( $old_full_scan !== $sanitized_input['adp_full_scan_frequency'] ) {
+			wp_clear_scheduled_hook( 'adp_weekly_scan_start_event' );
+			delete_transient( 'djp_schedule_check' );
 		}
 
 		return $sanitized_input;

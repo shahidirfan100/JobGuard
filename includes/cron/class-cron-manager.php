@@ -36,6 +36,7 @@ class Cron_Manager {
 	private const TRANSIENT_DRAFT_LOCK         = 'adp_draft_queue_lock';
 	private const TRANSIENT_MANUAL_LOCK        = 'adp_manual_scan_lock';
 	private const TRANSIENT_WEEKLY_LOCK        = 'adp_weekly_scan_lock';
+	private const TRANSIENT_SCHEDULE_CHECK     = 'djp_schedule_check';
 	private const CRON_DRAFT_QUEUE             = 'adp_process_draft_queue_event';
 	private const CRON_PERIODIC_CLEANUP        = 'adp_periodic_cleanup_event';
 	private const CRON_WEEKLY_START            = 'adp_weekly_scan_start_event';
@@ -75,17 +76,15 @@ class Cron_Manager {
 	 * @since 8.0.0
 	 */
 	public function __construct() {
-		$this->settings = get_option(
-			self::OPTION_SETTINGS,
-			array(
-				'adp_title_similarity' => 95,
-				'adp_batch_size'       => 50,
-				'adp_scan_interval'    => 120,
-				'adp_scan_order'       => 'ASC',
-			)
+		$stored_settings = get_option( self::OPTION_SETTINGS, array() );
+		$this->settings  = wp_parse_args(
+			is_array( $stored_settings ) ? $stored_settings : array(),
+			DJP_DEFAULT_SETTINGS
 		);
 
-		$this->scan_order = isset( $this->settings['adp_scan_order'] ) && 'DESC' === $this->settings['adp_scan_order'] ? 'DESC' : 'ASC';
+		$this->scan_order = isset( $this->settings['adp_scan_order'] ) && 'DESC' === $this->settings['adp_scan_order']
+			? 'DESC'
+			: 'ASC';
 
 		$this->duplicate_checker = new Duplicate_Checker();
 	}
@@ -109,9 +108,14 @@ class Cron_Manager {
 			),
 		);
 
-		$schedules['adp_six_hours'] = array(
-			'interval' => 6 * HOUR_IN_SECONDS,
-			'display'  => __( 'Every 6 Hours', 'job-duplicate-check' ),
+		$schedules['djp_three_days'] = array(
+			'interval' => 3 * DAY_IN_SECONDS,
+			'display'  => __( 'Every Three Days', 'job-duplicate-check' ),
+		);
+
+		$schedules['djp_monthly'] = array(
+			'interval' => 30 * DAY_IN_SECONDS,
+			'display'  => __( 'Every 30 Days', 'job-duplicate-check' ),
 		);
 
 		return $schedules;
@@ -123,13 +127,18 @@ class Cron_Manager {
 	 * @since 8.0.0
 	 */
 	public function schedule_events() {
+		if ( get_transient( self::TRANSIENT_SCHEDULE_CHECK ) ) {
+			return;
+		}
+
 		$this->schedule_periodic_cleanup();
 		$this->schedule_weekly_scan();
 		$this->schedule_batch_processor();
+		set_transient( self::TRANSIENT_SCHEDULE_CHECK, 1, 12 * HOUR_IN_SECONDS );
 	}
 
 	/**
-	 * Schedule periodic cleanup (runs every 6 hours).
+	 * Schedule the configurable recovery scan.
 	 *
 	 * @since 8.0.0
 	 */
@@ -141,21 +150,63 @@ class Cron_Manager {
 			Logger::log( __( '[INIT] Removed old hourly cleanup cron event.', 'job-duplicate-check' ) );
 		}
 
-		if ( ! wp_next_scheduled( self::CRON_PERIODIC_CLEANUP ) ) {
-			wp_schedule_event( time(), 'adp_six_hours', self::CRON_PERIODIC_CLEANUP );
-			Logger::log( __( '[INIT] Periodic (6-hour) cleanup cron event scheduled.', 'job-duplicate-check' ) );
+		$allowed   = array( 'twicedaily', 'daily', 'djp_three_days', 'weekly', 'disabled' );
+		$frequency = isset( $this->settings['adp_recovery_frequency'] ) ? (string) $this->settings['adp_recovery_frequency'] : DJP_DEFAULT_SETTINGS['adp_recovery_frequency'];
+		$frequency = in_array( $frequency, $allowed, true ) ? $frequency : DJP_DEFAULT_SETTINGS['adp_recovery_frequency'];
+		$current   = wp_get_schedule( self::CRON_PERIODIC_CLEANUP );
+
+		if ( 'disabled' === $frequency ) {
+			wp_clear_scheduled_hook( self::CRON_PERIODIC_CLEANUP );
+			return;
+		}
+
+		if ( $current && $current !== $frequency ) {
+			wp_clear_scheduled_hook( self::CRON_PERIODIC_CLEANUP );
+			$current = false;
+		}
+
+		if ( ! $current ) {
+			$schedules = wp_get_schedules();
+			$delay     = isset( $schedules[ $frequency ]['interval'] ) ? (int) $schedules[ $frequency ]['interval'] : DAY_IN_SECONDS;
+			wp_schedule_event( time() + $delay, $frequency, self::CRON_PERIODIC_CLEANUP );
+			Logger::log( sprintf(
+				// translators: %s is a WordPress cron schedule key.
+				__( '[INIT] Recovery scan scheduled with frequency: %s.', 'job-duplicate-check' ),
+				$frequency
+			) );
 		}
 	}
 
 	/**
-	 * Schedule weekly full scan.
+	 * Schedule the configurable full audit.
 	 *
 	 * @since 8.0.0
 	 */
 	private function schedule_weekly_scan() {
-		if ( ! wp_next_scheduled( self::CRON_WEEKLY_START ) ) {
-			wp_schedule_event( time(), 'weekly', self::CRON_WEEKLY_START );
-			Logger::log( __( '[INIT] Weekly full scan cron event scheduled.', 'job-duplicate-check' ) );
+		$allowed   = array( 'weekly', 'djp_monthly', 'disabled' );
+		$frequency = isset( $this->settings['adp_full_scan_frequency'] ) ? (string) $this->settings['adp_full_scan_frequency'] : DJP_DEFAULT_SETTINGS['adp_full_scan_frequency'];
+		$frequency = in_array( $frequency, $allowed, true ) ? $frequency : DJP_DEFAULT_SETTINGS['adp_full_scan_frequency'];
+		$current   = wp_get_schedule( self::CRON_WEEKLY_START );
+
+		if ( 'disabled' === $frequency ) {
+			wp_clear_scheduled_hook( self::CRON_WEEKLY_START );
+			return;
+		}
+
+		if ( $current && $current !== $frequency ) {
+			wp_clear_scheduled_hook( self::CRON_WEEKLY_START );
+			$current = false;
+		}
+
+		if ( ! $current ) {
+			$schedules = wp_get_schedules();
+			$delay     = isset( $schedules[ $frequency ]['interval'] ) ? (int) $schedules[ $frequency ]['interval'] : 30 * DAY_IN_SECONDS;
+			wp_schedule_event( time() + $delay, $frequency, self::CRON_WEEKLY_START );
+			Logger::log( sprintf(
+				// translators: %s is a WordPress cron schedule key.
+				__( '[INIT] Full integrity audit scheduled with frequency: %s.', 'job-duplicate-check' ),
+				$frequency
+			) );
 		}
 	}
 
@@ -186,6 +237,7 @@ class Cron_Manager {
 		set_transient( self::TRANSIENT_DRAFT_LOCK, true, 120 ); // 2-minute lock.
 
 		$queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+		$queue = is_array( $queue ) ? array_values( array_unique( array_filter( array_map( 'absint', $queue ) ) ) ) : array();
 
 		if ( empty( $queue ) ) {
 			Logger::log( __( '[GUARDIAN] Draft queue is empty. Nothing to process.', 'job-duplicate-check' ) );
@@ -194,12 +246,9 @@ class Cron_Manager {
 		}
 
 		// Process in batches.
-		$batch_size      = (int) $this->settings['adp_batch_size'];
+		$batch_size      = max( 5, min( 50, (int) $this->settings['adp_batch_size'] ) );
 		$batch           = array_slice( $queue, 0, $batch_size );
-		$remaining_queue = array_slice( $queue, $batch_size );
-
-		// Update queue immediately.
-		update_option( self::OPTION_DRAFT_QUEUE, $remaining_queue, false );
+		$remaining_queue = array_slice( $queue, count( $batch ) );
 
 		Logger::log( sprintf(
 			// translators: %1$d is batch count, %2$d is remaining count.
@@ -210,7 +259,17 @@ class Cron_Manager {
 
 		foreach ( $batch as $post_id ) {
 			$this->process_single_draft_job( $post_id );
+
+			// Acknowledge each item only after processing. Re-read first so jobs
+			// queued during this batch are not overwritten and lost.
+			$current_queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+			$current_queue = is_array( $current_queue ) ? array_map( 'absint', $current_queue ) : array();
+			$current_queue = array_values( array_diff( $current_queue, array( $post_id ) ) );
+			update_option( self::OPTION_DRAFT_QUEUE, $current_queue, false );
 		}
+
+		$remaining_queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+		$remaining_queue = is_array( $remaining_queue ) ? $remaining_queue : array();
 
 		// Schedule next batch if needed.
 		if ( ! empty( $remaining_queue ) && ! wp_next_scheduled( self::CRON_DRAFT_QUEUE ) ) {
@@ -269,12 +328,22 @@ class Cron_Manager {
 					$duplicate_title
 				) );
 
-				wp_update_post(
+				$result = wp_update_post(
 					array(
 						'ID'          => $post_id,
 						'post_status' => 'expired',
-					)
+					),
+					true
 				);
+
+				if ( is_wp_error( $result ) ) {
+					Logger::log( sprintf(
+						// translators: %1$d is post ID, %2$s is an error message.
+						__( '[GUARDIAN] Could not expire duplicate Job #%1$d: %2$s', 'job-duplicate-check' ),
+						$post_id,
+						$result->get_error_message()
+					) );
+				}
 			}
 
 			update_post_meta( $post_id, '_adp_is_confirmed_duplicate', '1' );
@@ -289,7 +358,7 @@ class Cron_Manager {
 	}
 
 	/**
-	 * Run periodic cleanup (every 6 hours).
+	 * Run the scheduled published-job recovery scan.
 	 *
 	 * @since 8.0.0
 	 */
@@ -298,8 +367,10 @@ class Cron_Manager {
 
 		$args = array(
 			'post_type'              => 'job_listing',
-			'post_status'            => array( 'publish', 'pending', 'draft', 'pending_approval', 'pending_payment' ),
-			'posts_per_page'         => 100,
+			'post_status'            => 'publish',
+			'posts_per_page'         => max( 5, min( 50, (int) $this->settings['adp_batch_size'] ) ),
+			'orderby'                => 'ID',
+			'order'                  => 'ASC',
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
@@ -345,7 +416,7 @@ class Cron_Manager {
 	}
 
 	/**
-	 * Start the weekly full scan.
+	 * Start the scheduled full integrity audit.
 	 *
 	 * @since 8.0.0
 	 */
@@ -386,7 +457,7 @@ class Cron_Manager {
 				}
 
 				// Set a lock.
-				set_transient( $lock_transient, true, (int) $this->settings['adp_scan_interval'] - 10 );
+				set_transient( $lock_transient, true, max( 5 * MINUTE_IN_SECONDS, (int) $this->settings['adp_scan_interval'] * 2 ) );
 
 				$this->process_scan_batch( $scan_type );
 
@@ -429,7 +500,7 @@ class Cron_Manager {
 		$args = array(
 			'post_type'              => 'job_listing',
 			'post_status'            => array( 'publish', 'pending', 'draft', 'pending_approval', 'pending_payment' ),
-			'posts_per_page'         => (int) $this->settings['adp_batch_size'],
+				'posts_per_page'         => max( 5, min( 50, (int) $this->settings['adp_batch_size'] ) ),
 			'orderby'                => 'ID',
 			'order'                  => $scan_order,
 			'no_found_rows'          => true,
@@ -511,7 +582,14 @@ class Cron_Manager {
 			return false;
 		}
 
-		$older_post = ( strtotime( $post_a->post_date_gmt ) < strtotime( $post_b->post_date_gmt ) ) ? $post_a : $post_b;
+		// Never replace a published listing with an unpublished candidate.
+		if ( 'publish' === $post_a->post_status && 'publish' !== $post_b->post_status ) {
+			$older_post = $post_b;
+		} elseif ( 'publish' === $post_b->post_status && 'publish' !== $post_a->post_status ) {
+			$older_post = $post_a;
+		} else {
+			$older_post = ( strtotime( $post_a->post_date_gmt ) <= strtotime( $post_b->post_date_gmt ) ) ? $post_a : $post_b;
+		}
 		$newer_post = ( $older_post->ID === $post_a->ID ) ? $post_b : $post_a;
 
 		if ( 'expired' !== $older_post->post_status ) {
@@ -528,12 +606,24 @@ class Cron_Manager {
 				)
 			) );
 
-			wp_update_post(
+			$result = wp_update_post(
 				array(
 					'ID'          => $older_post->ID,
 					'post_status' => 'expired',
-				)
+				),
+				true
 			);
+
+			if ( is_wp_error( $result ) ) {
+				Logger::log( sprintf(
+					// translators: %1$s is a log prefix, %2$d is post ID, %3$s is an error message.
+					__( '%1$s Could not expire duplicate Job #%2$d: %3$s', 'job-duplicate-check' ),
+					$log_prefix,
+					$older_post->ID,
+					$result->get_error_message()
+				) );
+				return false;
+			}
 
 			return true;
 		}
@@ -551,6 +641,10 @@ class Cron_Manager {
 	 */
 	public function filter_posts_by_id( $where, $query ) {
 		global $wpdb;
+
+		if ( ! $query instanceof \WP_Query || 'job_listing' !== $query->get( 'post_type' ) ) {
+			return $where;
+		}
 
 		if ( $this->min_post_id_for_query > 0 ) {
 			if ( 'DESC' === $this->scan_order ) {
@@ -570,14 +664,17 @@ class Cron_Manager {
 	 * @return bool True if scan was started, false if already running.
 	 */
 	public static function start_manual_scan() {
-		if ( false !== get_option( self::OPTION_WEEKLY_SCAN_LAST_ID ) ) {
-			return false; // Don't interrupt weekly scan.
+		if ( false !== get_option( self::OPTION_MANUAL_SCAN_LAST_ID ) || false !== get_option( self::OPTION_WEEKLY_SCAN_LAST_ID ) ) {
+			return false;
 		}
 
 		$settings = get_option( self::OPTION_SETTINGS, array() );
-		$is_desc  = isset( $settings['adp_scan_order'] ) && 'DESC' === $settings['adp_scan_order'];
+		$is_desc = is_array( $settings )
+			&& isset( $settings['adp_scan_order'] )
+			&& is_scalar( $settings['adp_scan_order'] )
+			&& 'DESC' === strtoupper( (string) $settings['adp_scan_order'] );
 		$scan_order = $is_desc ? 'DESC' : 'ASC';
-		
+
 		// If scanning DESC, we start from a very large number effectively infinity.
 		$start_id = $is_desc ? PHP_INT_MAX : 0;
 
@@ -597,5 +694,23 @@ class Cron_Manager {
 	 */
 	public static function is_scan_running() {
 		return false !== get_option( self::OPTION_MANUAL_SCAN_LAST_ID ) || false !== get_option( self::OPTION_WEEKLY_SCAN_LAST_ID );
+	}
+
+	/**
+	 * Return lightweight operational data for the admin dashboard.
+	 *
+	 * @since  8.1.0
+	 * @return array Dashboard status values.
+	 */
+	public static function get_status_snapshot() {
+		$queue = get_option( self::OPTION_DRAFT_QUEUE, array() );
+
+		return array(
+			'queue_count'       => is_array( $queue ) ? count( array_unique( array_map( 'absint', $queue ) ) ) : 0,
+			'scan_running'      => self::is_scan_running(),
+			'next_periodic'     => wp_next_scheduled( self::CRON_PERIODIC_CLEANUP ),
+			'next_weekly'       => wp_next_scheduled( self::CRON_WEEKLY_START ),
+			'next_batch_worker' => wp_next_scheduled( self::CRON_BATCH_PROCESSOR ),
+		);
 	}
 }

@@ -4,9 +4,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Duplicate Job Prevention 8.0.0\n"
+"Project-Id-Version: Duplicate Job Prevention 8.0.8\n"
 "Report-Msgid-Bugs-To: https://example.com/\n"
-"POT-Creation-Date: 2026-02-12 00:00:00+00:00\n"
+"POT-Creation-Date: 2026-08-08 00:00:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -90,6 +90,18 @@ msgstr ""
 msgid "How often (in seconds) the background processor should run to check for a new batch. Minimum 60. (Default: 120)"
 msgstr ""
 
+msgid "Scan Order"
+msgstr ""
+
+msgid "Oldest First (ASC)"
+msgstr ""
+
+msgid "Newest First (DESC)"
+msgstr ""
+
+msgid "Choose whether to scan from oldest jobs to newest, or newest jobs to oldest."
+msgstr ""
+
 #: templates/admin/manual-scan.php
 msgid "Run Manual Duplicate Job Check"
 msgstr ""
@@ -139,4 +151,12 @@ msgid "This log shows all actions taken by the Duplicate Job Prevention plugin."
 msgstr ""
 
 msgid "Clear Log"
+msgstr ""
+
+#: includes/core/class-duplicate-checker.php
+msgid "[DATA REPAIR] Job #%1$d had empty/Anywhere _job_location with valid region taxonomy. Synced _job_location to \"%2$s\"."
+msgstr ""
+
+#: includes/cron/class-cron-manager.php
+msgid "Batch complete. Last ID processed: %1$d. Found %2$d duplicates. Expired %3$d jobs due to missing data. Next batch scheduled."
 msgstr ""

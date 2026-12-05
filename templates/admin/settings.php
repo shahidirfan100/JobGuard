@@ -12,10 +12,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 
-<div class="wrap">
-	<h1><?php echo esc_html__( 'Duplicate Job Prevention Settings', 'job-duplicate-check' ); ?></h1>
+<div class="wrap djp-admin-page">
+	<header class="djp-page-header">
+		<div class="djp-brand-lockup djp-brand-lockup--compact"><img src="<?php echo esc_url( DJP_PLUGIN_URL . 'assets/images/jobguard-mark.svg' ); ?>" alt="" width="48" height="48"><div><p class="djp-eyebrow"><?php esc_html_e( 'JobGuard configuration', 'job-duplicate-check' ); ?></p><h1><?php esc_html_e( 'Protection Settings', 'job-duplicate-check' ); ?></h1></div></div>
+	</header>
+
+	<section class="djp-layer-grid" aria-label="<?php esc_attr_e( 'Protection layers', 'job-duplicate-check' ); ?>">
+		<div><span class="djp-layer-number">1</span><strong><?php esc_html_e( 'Save guard', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Expires published jobs missing title, company, or a specific location.', 'job-duplicate-check' ); ?></p></div>
+		<div><span class="djp-layer-number">2</span><strong><?php esc_html_e( 'Targeted queue', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Checks only new and edited jobs for duplicates in small batches.', 'job-duplicate-check' ); ?></p></div>
+		<div><span class="djp-layer-number">3</span><strong><?php esc_html_e( 'Safety audits', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Runs configurable recovery and historical scans outside normal requests.', 'job-duplicate-check' ); ?></p></div>
+	</section>
 	
-	<form method="post" action="options.php">
+	<form method="post" action="options.php" class="djp-panel djp-settings-panel">
 		<?php
 		settings_fields( 'adp_settings_group' );
 		do_settings_sections( 'adp-settings-page' );
@@ -23,19 +31,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 		?>
 	</form>
 	
-	<hr>
-	
-	<h2><?php echo esc_html__( 'Maintenance Tools', 'job-duplicate-check' ); ?></h2>
-	<p><?php echo esc_html__( 'Use these tools for maintenance tasks. Be careful, these actions cannot be undone.', 'job-duplicate-check' ); ?></p>
-	
-	<h3><?php echo esc_html__( 'Reset Periodic Scan Flags', 'job-duplicate-check' ); ?></h3>
-	<p>
+	<section class="djp-panel djp-danger-zone">
+		<h2><?php esc_html_e( 'Maintenance', 'job-duplicate-check' ); ?></h2>
+		<h3><?php esc_html_e( 'Reset recovery-scan flags', 'job-duplicate-check' ); ?></h3>
+		<p>
 		<?php
-		echo esc_html__( 'The periodic (6-hour) scan flags jobs it has already checked to avoid re-scanning them. Clicking this button will remove all these flags, forcing the periodic scan to re-check all published jobs on its next run. This can be useful for troubleshooting or after making significant changes.', 'job-duplicate-check' );
+		echo esc_html__( 'The recovery scan flags jobs it has already checked to avoid repeating work. Resetting the flags makes the next enabled recovery scan re-check published jobs. Use this only for troubleshooting or after major data changes.', 'job-duplicate-check' );
 		?>
-	</p>
+		</p>
 	
-	<form method="post" action="">
+		<form method="post" action="">
 		<?php wp_nonce_field( 'adp_reset_flags_nonce', 'adp_reset_flags_nonce_field' ); ?>
 		<input type="hidden" name="adp_action" value="reset_scan_flags">
 		<?php
@@ -46,5 +51,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 			true
 		);
 		?>
-	</form>
+		</form>
+	</section>
 </div>
