@@ -21,7 +21,7 @@ const path = require('node:path');
     await login('fixture', 'fixture-only');
     await page.goto(base + '/wp-admin/');
     console.log('Fixture admin URL:', page.url());
-    for (const [index, slug, phrase] of [[1, 'adp-main-page', 'Draft checks run in the background'], [2, 'adp-settings-page', 'Draft queue'], [3, 'adp-log-page', 'Activity Log']]) {
+    for (const [index, slug, phrase] of [[1, 'adp-main-page', 'Draft checks run in the background'], [2, 'adp-settings-page', 'Protection Settings'], [3, 'adp-log-page', 'Activity Log']]) {
       const response = await page.goto(base + '/wp-admin/admin.php?page=' + slug);
       assert.equal(response.status(), 200);
       const panel = page.locator('.djp-admin-page');
@@ -32,16 +32,30 @@ const path = require('node:path');
       }
       assert.ok(await panel.count(), 'Missing plugin panel: ' + page.url() + ' ' + (await page.title()));
       await panel.waitFor({ timeout: 5000 });
-      if (index === 1) assert.equal(await panel.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+      assert.equal(await panel.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(23, 19, 57)');
+      assert.equal(await panel.locator('.djp-brand-mark').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(73, 57, 191)');
+      assert.equal(await panel.locator('nav [aria-current="page"]').count(), 1);
+      assert.ok(await panel.locator('.djp-brand-mark img').evaluate(img => img.complete && img.naturalWidth > 0));
+      if (index === 1) {
+        const link = panel.getByRole('link', { name: 'Settings' });
+        await link.focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await panel.getByRole('link', { name: 'Activity Log' }).evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'solid'));
+        await panel.locator('h1').click();
+      }
       assert.ok((await panel.innerText()).includes(phrase));
       assert.ok(!(await panel.innerText()).includes('Immediate required-field guard'));
       await panel.screenshot({ path: path.join(process.env.JOBGUARD_SCREENS, 'screenshot-' + index + '.png'), animations: 'disabled' });
     }
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(base + '/wp-admin/admin.php?page=adp-settings-page');
-    assert.ok(await page.locator('.djp-settings-panel').isVisible());
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'settings should not overflow at 390px');
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const slug of ['adp-main-page', 'adp-settings-page', 'adp-log-page']) {
+        await page.goto(base + '/wp-admin/admin.php?page=' + slug);
+        assert.ok(await page.locator('.djp-admin-page h1').isVisible());
+        assert.ok(await page.evaluate(() => document.querySelector('.djp-admin-page').scrollWidth <= document.querySelector('.djp-admin-page').clientWidth + 1), slug + ' content overflows at ' + width);
+      }
+    }
     await page.context().clearCookies();
     await login('viewer', 'viewer-only');
     const denied = await page.goto(base + '/wp-admin/admin.php?page=adp-settings-page');

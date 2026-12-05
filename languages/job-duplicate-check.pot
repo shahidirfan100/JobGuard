@@ -4,7 +4,7 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: JobGuard 8.2.4\n"
+"Project-Id-Version: JobGuard 8.2.5\n"
 "Report-Msgid-Bugs-To: https://profiles.wordpress.org/shahidirfan100/\n"
 "POT-Creation-Date: 2026-12-05 00:00:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -209,4 +209,28 @@ msgstr ""
 
 #: includes/admin/class-admin.php
 msgid "JobGuard is inactive:"
+msgstr ""
+
+#: includes/admin/class-admin.php
+msgid "Find duplicate and incomplete job listings."
+msgstr ""
+
+#: includes/admin/class-admin.php
+msgid "Set the matching threshold, batch size, and scan schedule."
+msgstr ""
+
+#: includes/admin/class-admin.php
+msgid "Review recent scans, expiry decisions, and errors."
+msgstr ""
+
+#: templates/admin/brand-header.php
+msgid "JobGuard pages"
+msgstr ""
+
+#: templates/admin/activity-log.php
+msgid "Recent job check events"
+msgstr ""
+
+#: includes/admin/class-admin.php
+msgid "Are you sure you want to reset all scan flags? Future recovery batches can revisit previously checked listings."
 msgstr ""

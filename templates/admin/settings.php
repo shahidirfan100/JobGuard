@@ -13,16 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 
 <div class="wrap djp-admin-page">
-	<header class="djp-page-header">
-		<div class="djp-brand-lockup djp-brand-lockup--compact"><img src="<?php echo esc_url( DJP_PLUGIN_URL . 'assets/images/jobguard-mark.svg' ); ?>" alt="" width="48" height="48"><div><p class="djp-eyebrow"><?php esc_html_e( 'JobGuard configuration', 'job-duplicate-check' ); ?></p><h1><?php esc_html_e( 'Protection Settings', 'job-duplicate-check' ); ?></h1></div></div>
-	</header>
+	<?php require DJP_PLUGIN_DIR . 'templates/admin/brand-header.php'; ?>
 
-	<section class="djp-layer-grid" aria-label="<?php esc_attr_e( 'Protection layers', 'job-duplicate-check' ); ?>">
-		<div><span class="djp-layer-number">1</span><strong><?php esc_html_e( 'Draft queue', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Checks drafted and pending jobs for a title, company, and specific location.', 'job-duplicate-check' ); ?></p></div>
-		<div><span class="djp-layer-number">2</span><strong><?php esc_html_e( 'Published recovery', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Checks unmarked published listings, one batch at a time.', 'job-duplicate-check' ); ?></p></div>
-		<div><span class="djp-layer-number">3</span><strong><?php esc_html_e( 'Historical audit', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Runs a full scan in the background when enabled or started manually.', 'job-duplicate-check' ); ?></p></div>
-	</section>
-	
+
 	<form method="post" action="options.php" class="djp-panel djp-settings-panel">
 		<?php
 		settings_fields( 'adp_settings_group' );

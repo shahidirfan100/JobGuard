@@ -23,7 +23,7 @@ function jobguard_fixture( $title, $status = 'draft', $with_meta = true ) {
 	return $id;
 }
 
-jobguard_check( '8.2.4' === DJP_VERSION && post_type_exists( 'job_listing' ), 'JobGuard and WP Job Manager active' );
+jobguard_check( '8.2.5' === DJP_VERSION && post_type_exists( 'job_listing' ), 'JobGuard and WP Job Manager active' );
 $published = jobguard_fixture( 'Platform engineer', 'publish', false );
 jobguard_check( 'publish' === get_post_status( $published ), 'post insert does not expire job before importer writes meta' );
 update_post_meta( $published, '_company_name', 'Fixture Company' );
