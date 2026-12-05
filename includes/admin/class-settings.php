@@ -108,7 +108,7 @@ class Settings {
 	 * @since 8.0.0
 	 */
 	public function render_background_section_description() {
-		echo '<p>' . esc_html__( 'New and edited jobs are always protected. These controls only determine how often background recovery and historical audits run.', 'job-duplicate-check' ) . '</p>';
+		echo '<p>' . esc_html__( 'Choose the batch size and when to run published recovery or full scans.', 'job-duplicate-check' ) . '</p>';
 	}
 
 	/**
@@ -223,7 +223,7 @@ class Settings {
 				<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $value, $option_value ); ?>><?php echo esc_html( $label ); ?></option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description"><?php esc_html_e( 'Rechecks all historical jobs in bounded batches. It is disabled by default because new and edited jobs are protected automatically; use a manual audit after bulk imports or major data changes.', 'job-duplicate-check' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Rechecks existing listings in batches. Off by default; start a manual scan when you need to review older listings.', 'job-duplicate-check' ); ?></p>
 		<?php
 	}
 

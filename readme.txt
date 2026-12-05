@@ -2,7 +2,7 @@
 Contributors: shahid
 Tags: job listings, wp job manager, duplicate jobs, job board
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 8.2.3
 License: GPLv2 or later
@@ -91,6 +91,7 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 
 = 8.2.3 =
 * Corrected the admin guidance to describe background draft checks instead of immediate expiry on publish.
+* Fixed the dashboard heading contrast.
 * Clarified what the recovery schedule and full-scan worker interval control.
 * Updated directory documentation and screenshots.
 

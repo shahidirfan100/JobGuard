@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<h3><?php esc_html_e( 'Reset recovery-scan flags', 'job-duplicate-check' ); ?></h3>
 		<p>
 		<?php
-		echo esc_html__( 'The recovery scan flags jobs it has already checked to avoid repeating work. Resetting the flags makes the next enabled recovery scan re-check published jobs. Use this only for troubleshooting or after major data changes.', 'job-duplicate-check' );
+		echo esc_html__( 'Clears the checked markers on published listings so future recovery batches can revisit them. Use after major data changes or while troubleshooting.', 'job-duplicate-check' );
 		?>
 		</p>
 	

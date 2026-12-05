@@ -32,6 +32,7 @@ const path = require('node:path');
       }
       assert.ok(await panel.count(), 'Missing plugin panel: ' + page.url() + ' ' + (await page.title()));
       await panel.waitFor({ timeout: 5000 });
+      if (index === 1) assert.equal(await panel.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
       assert.ok((await panel.innerText()).includes(phrase));
       assert.ok(!(await panel.innerText()).includes('Immediate required-field guard'));
       await panel.screenshot({ path: path.join(process.env.JOBGUARD_SCREENS, 'screenshot-' + index + '.png'), animations: 'disabled' });

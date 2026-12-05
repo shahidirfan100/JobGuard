@@ -204,3 +204,12 @@ msgstr ""
 #: includes/admin/class-settings.php
 msgid "Time between background batches during a manual or scheduled full scan. Default: 120 seconds."
 msgstr ""
+
+msgid "Choose the batch size and when to run published recovery or full scans."
+msgstr ""
+
+msgid "Rechecks existing listings in batches. Off by default; start a manual scan when you need to review older listings."
+msgstr ""
+
+msgid "Clears the checked markers on published listings so future recovery batches can revisit them. Use after major data changes or while troubleshooting."
+msgstr ""

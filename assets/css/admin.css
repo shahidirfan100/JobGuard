@@ -1,9 +1,8 @@
 /**
  * Admin styles for JobGuard
- * Lightweight, modern, and optimized for WordPress admin
  *
  * @package DuplicateJobPrevention
- * @version 8.2.2
+ * @version 8.2.3
  */
 
 /* ============================================
@@ -48,6 +47,10 @@
 	margin: 0.1em 0 0.35em;
 	font-size: clamp(1.7em, 3vw, 2.4em);
 	line-height: 1.15;
+}
+
+.djp-admin-page .djp-hero h1 {
+	color: #fff;
 }
 
 .djp-hero p {
