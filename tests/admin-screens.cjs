@@ -32,8 +32,8 @@ const path = require('node:path');
       }
       assert.ok(await panel.count(), 'Missing plugin panel: ' + page.url() + ' ' + (await page.title()));
       await panel.waitFor({ timeout: 5000 });
-      assert.equal(await panel.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(25, 20, 49)');
-      assert.equal(await panel.locator('.djp-brand-mark').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(71, 54, 186)');
+      assert.equal(await panel.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(23, 19, 57)');
+      assert.equal(await panel.locator('.djp-brand-mark').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(73, 57, 191)');
       assert.equal(await panel.locator('nav [aria-current="page"]').count(), 1);
       assert.ok(await panel.locator('.djp-brand-mark img').evaluate(img => img.complete && img.naturalWidth > 0));
       if (index === 1) {

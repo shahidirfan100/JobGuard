@@ -3,11 +3,11 @@
 /* Keep overflow rules local so WordPress menus and admin notices stay intact. */
 
 :root {
-	--djp-ink: #191431;
+	--djp-ink: #171339;
 	--djp-muted: #534C68;
-	--djp-brand: #4736BA;
-	--djp-brand-deep: #352890;
-	--djp-tint: #F5F4FC;
+	--djp-brand: #4939BF;
+	--djp-brand-deep: #372B9D;
+	--djp-tint: #F7F7FF;
 	--djp-border: #DCD8EE;
 	--djp-paper: #FCFBFE;
 	--djp-positive: #087F73;
