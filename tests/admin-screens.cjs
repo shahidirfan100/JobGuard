@@ -18,11 +18,19 @@ const path = require('node:path');
       await page.waitForURL(url => url.pathname !== '/wp-login.php');
     };
     await login('fixture', 'fixture-only');
+    await page.goto(base + '/wp-admin/');
+    console.log('Fixture admin URL:', page.url());
     for (const [index, slug, phrase] of [[1, 'adp-main-page', 'Draft checks run in the background'], [2, 'adp-settings-page', 'Draft queue'], [3, 'adp-log-page', 'Activity Log']]) {
       const response = await page.goto(base + '/wp-admin/admin.php?page=' + slug);
       assert.equal(response.status(), 200);
       const panel = page.locator('.djp-admin-page');
-      await panel.waitFor();
+      console.log('Opening', slug, 'landed at', page.url(), await page.title());
+      if (!(await panel.count()) && page.url() !== base + '/wp-admin/admin.php?page=' + slug) {
+        const retried = await page.goto(base + '/wp-admin/admin.php?page=' + slug);
+        assert.equal(retried.status(), 200);
+      }
+      assert.ok(await panel.count(), 'Missing plugin panel: ' + page.url() + ' ' + (await page.title()));
+      await panel.waitFor({ timeout: 5000 });
       assert.ok((await panel.innerText()).includes(phrase));
       assert.ok(!(await panel.innerText()).includes('Immediate required-field guard'));
       await panel.screenshot({ path: path.join(process.env.JOBGUARD_SCREENS, 'screenshot-' + index + '.png'), animations: 'disabled' });

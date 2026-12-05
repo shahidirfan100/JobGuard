@@ -6,6 +6,12 @@
 - Check at most 50 listings per batch and collect at most 200 candidates per matching route. Keep full historical audits off by default. Saved administrator choices still win.
 - Keep matching and expiry local. Expiry changes status; it does not delete listings or change WP Job Manager's ordinary expiry schedule.
 
+## 8.2.3: document the actual scan behavior
+
+- Make clear in wp-admin that draft checks run in the background and that recovery covers one batch per run.
+- Test the same install ZIP that users download, including the draft batch limit, saved settings and wp-admin access.
+- Capture directory screenshots from a disposable install, not from production job data.
+
 ## Similar tools
 
 - [WP All Import unique identifiers](https://www.wpallimport.com/documentation/define-unique-identifier-correctly/) update the same imported post on a rerun when a feed has a stable ID. Use that before fuzzy matching. JobGuard can compare listings across feeds that lack a shared ID.
