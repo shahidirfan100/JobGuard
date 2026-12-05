@@ -71,7 +71,7 @@ class Settings {
 
 		add_settings_field(
 			'adp_scan_interval',
-			__( 'Queue Worker Interval', 'job-duplicate-check' ),
+			__( 'Full Scan Worker Interval', 'job-duplicate-check' ),
 			array( $this, 'render_scan_interval_field' ),
 			'adp-settings-page',
 			'adp_background_section'
@@ -172,7 +172,7 @@ class Settings {
 			max="3600"
 		/>
 		<p class="description">
-			<?php esc_html_e( 'How often the lightweight worker checks for queued scan batches. This is not a full-site scan. Minimum 60 seconds. (Default: 120)', 'job-duplicate-check' ); ?>
+			<?php esc_html_e( 'Time between background batches during a manual or scheduled full scan. Default: 120 seconds.', 'job-duplicate-check' ); ?>
 		</p>
 		<?php
 	}
@@ -199,7 +199,7 @@ class Settings {
 				<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $value, $option_value ); ?>><?php echo esc_html( $label ); ?></option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description"><?php esc_html_e( 'Checks published jobs not yet covered by the save queue. Once weekly is the default because new and edited jobs are protected automatically.', 'job-duplicate-check' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Checks one batch of unmarked published listings. Defaults to weekly; this is not a full audit.', 'job-duplicate-check' ); ?></p>
 		<?php
 	}
 

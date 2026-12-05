@@ -18,9 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</header>
 
 	<section class="djp-layer-grid" aria-label="<?php esc_attr_e( 'Protection layers', 'job-duplicate-check' ); ?>">
-		<div><span class="djp-layer-number">1</span><strong><?php esc_html_e( 'Save guard', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Expires published jobs missing title, company, or a specific location.', 'job-duplicate-check' ); ?></p></div>
-		<div><span class="djp-layer-number">2</span><strong><?php esc_html_e( 'Targeted queue', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Checks only new and edited jobs for duplicates in small batches.', 'job-duplicate-check' ); ?></p></div>
-		<div><span class="djp-layer-number">3</span><strong><?php esc_html_e( 'Safety audits', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Runs configurable recovery and historical scans outside normal requests.', 'job-duplicate-check' ); ?></p></div>
+		<div><span class="djp-layer-number">1</span><strong><?php esc_html_e( 'Draft queue', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Checks drafted and pending jobs for a title, company, and specific location.', 'job-duplicate-check' ); ?></p></div>
+		<div><span class="djp-layer-number">2</span><strong><?php esc_html_e( 'Published recovery', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Checks unmarked published listings, one batch at a time.', 'job-duplicate-check' ); ?></p></div>
+		<div><span class="djp-layer-number">3</span><strong><?php esc_html_e( 'Historical audit', 'job-duplicate-check' ); ?></strong><p><?php esc_html_e( 'Runs a full scan in the background when enabled or started manually.', 'job-duplicate-check' ); ?></p></div>
 	</section>
 	
 	<form method="post" action="options.php" class="djp-panel djp-settings-panel">
