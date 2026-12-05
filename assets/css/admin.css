@@ -2,17 +2,20 @@
 /* Critique: the old gradient and floating cards belonged to a different brand. */
 /* Keep overflow rules local so WordPress menus and admin notices stay intact. */
 
-.djp-admin-page {
+:root {
 	--djp-ink: #191431;
 	--djp-muted: #534C68;
 	--djp-brand: #4736BA;
 	--djp-brand-deep: #352890;
 	--djp-tint: #F5F4FC;
 	--djp-border: #DCD8EE;
-	--djp-paper: #FFFFFF;
+	--djp-paper: #FCFBFE;
 	--djp-positive: #087F73;
 	--djp-danger: #9E2738;
 	--djp-mono: ui-monospace, Consolas, monospace;
+}
+
+.djp-admin-page {
 	box-sizing: border-box;
 	max-width: 1160px;
 	margin-inline: auto;
@@ -52,6 +55,7 @@
 	font-size: clamp(1.65rem, 3vw, 2.35rem);
 	font-weight: 700;
 	line-height: 1.1;
+	text-wrap: balance;
 }
 
 .djp-product-name,
@@ -136,6 +140,7 @@
 }
 
 .djp-stat-card dt {
+	font-variant-numeric: tabular-nums;
 	color: var(--djp-muted);
 	font-size: .8rem;
 }
@@ -270,7 +275,8 @@
 	color: var(--djp-paper);
 }
 
-.djp-admin-page .button-primary:hover {
+.djp-admin-page .button-primary:hover,
+.djp-admin-page .button-primary:active {
 	background: var(--djp-brand-deep);
 	color: var(--djp-paper);
 }
