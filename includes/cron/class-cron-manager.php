@@ -2,8 +2,8 @@
 /**
  * Cron Manager class
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/includes/cron
+ * @package    JobGuard
+ * @subpackage JobGuard/includes/cron
  */
 
 namespace DuplicateJobPrevention\Cron;
@@ -127,14 +127,14 @@ class Cron_Manager {
 	 * @since 8.0.0
 	 */
 	public function schedule_events() {
-		if ( get_transient( self::TRANSIENT_SCHEDULE_CHECK ) ) {
+		if ( DJP_VERSION === get_transient( self::TRANSIENT_SCHEDULE_CHECK ) ) {
 			return;
 		}
 
 		$this->schedule_periodic_cleanup();
 		$this->schedule_weekly_scan();
 		$this->schedule_batch_processor();
-		set_transient( self::TRANSIENT_SCHEDULE_CHECK, 1, 12 * HOUR_IN_SECONDS );
+		set_transient( self::TRANSIENT_SCHEDULE_CHECK, DJP_VERSION, 12 * HOUR_IN_SECONDS );
 	}
 
 	/**

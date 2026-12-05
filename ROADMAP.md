@@ -12,6 +12,10 @@
 - Test the same install ZIP that users download, including the draft batch limit, saved settings and wp-admin access.
 - Capture directory screenshots from a disposable install, not from production job data.
 
+## 8.2.4: rebrand without a second install
+
+- Keep the existing WordPress slug, entry point, namespace, and saved data keys. Verify a replacement install against the 8.0.8 source with saved settings, scan state, jobs, and the old file-based log.
+
 ## Similar tools
 
 - [WP All Import unique identifiers](https://www.wpallimport.com/documentation/define-unique-identifier-correctly/) update the same imported post on a rerun when a feed has a stable ID. Use that before fuzzy matching. JobGuard can compare listings across feeds that lack a shared ID.

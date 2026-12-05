@@ -1,5 +1,5 @@
 <?php
-/** Fired during plugin activation. @package DuplicateJobPrevention */
+/** Fired during plugin activation. @package JobGuard */
 
 namespace DuplicateJobPrevention;
 

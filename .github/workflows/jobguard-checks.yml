@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Lint and package
         run: |
           git ls-files -z '*.php' | xargs -0 -n1 php -l
@@ -42,7 +43,7 @@ jobs:
           wp option update home http://localhost:8080
           wp plugin install wp-job-manager plugin-check
           wp config set WP_HTTP_BLOCK_EXTERNAL true --raw
-          wp plugin install "$RUNNER_TEMP"/jobguard-package/job-duplicate-check-*.zip
+          wp plugin install "$RUNNER_TEMP"/jobguard-package/JobGuard-*.zip
           wp plugin activate wp-job-manager plugin-check job-duplicate-check
           wp plugin get wp-job-manager --field=version
           wp user create viewer viewer@example.invalid --role=subscriber --user_pass=viewer-only
@@ -71,6 +72,18 @@ jobs:
           if test -f wp-content/debug.log; then
             ! grep -E 'PHP (Fatal error|Warning|Parse error).*job-duplicate-check' wp-content/debug.log
           fi
+      - name: Upgrade from Duplicate Job Prevention 8.0.8 in place
+        working-directory: ${{ runner.temp }}/jobguard-wp
+        run: |
+          wp() { php "$RUNNER_TEMP/wp.phar" "$@"; }
+          wp db reset --yes
+          wp core install --url=http://localhost:8080 --title="Job Board Upgrade Fixture" --admin_user=fixture --admin_password=fixture-only --admin_email=fixture@example.invalid --skip-email
+          git -C "$GITHUB_WORKSPACE" archive --format=zip --prefix=job-duplicate-check/ -o "$RUNNER_TEMP/legacy-jobguard.zip" 3d5e312
+          wp plugin install "$RUNNER_TEMP/legacy-jobguard.zip" --force
+          wp plugin activate wp-job-manager job-duplicate-check
+          JOBGUARD_UPGRADE_STAGE=before wp eval-file "$GITHUB_WORKSPACE/tests/jobguard-upgrade.php"
+          wp plugin install "$RUNNER_TEMP"/jobguard-package/JobGuard-*.zip --force
+          wp --context=admin eval-file "$GITHUB_WORKSPACE/tests/jobguard-upgrade.php"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

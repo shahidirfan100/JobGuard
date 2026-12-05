@@ -18,7 +18,9 @@ readme = Path("readme.txt").read_text(encoding="utf-8")
 version = re.search(r"(?m)^ \* Version:\s+([0-9]+\.[0-9]+\.[0-9]+)$", main)[1]
 assert f"define( 'DJP_VERSION', '{version}' );" in main
 assert f"Stable tag: {version}\n" in readme and f"= {version} =" in readme
-zip_path = out / f"job-duplicate-check-{version}.zip"
+assert re.search(r"(?m)^ \* Plugin Name:\s+JobGuard$", main)
+assert readme.startswith("=== JobGuard ===\n")
+zip_path = out / f"JobGuard-{version}.zip"
 with ZipFile(zip_path, "w") as archive:
     for name in runtime:
         info = ZipInfo("job-duplicate-check/" + name)

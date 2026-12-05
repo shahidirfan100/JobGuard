@@ -1,10 +1,10 @@
-# Duplicate Job Prevention - Translation Template
+# JobGuard translation template
 # Copyright (C) 2026 Shahid
 # This file is distributed under the GPL-2.0-or-later.
 
 msgid ""
 msgstr ""
-"Project-Id-Version: JobGuard 8.2.3\n"
+"Project-Id-Version: JobGuard 8.2.4\n"
 "Report-Msgid-Bugs-To: https://profiles.wordpress.org/shahidirfan100/\n"
 "POT-Creation-Date: 2026-12-05 00:00:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -121,10 +121,6 @@ msgstr ""
 msgid "Start Background Scan"
 msgstr ""
 
-#: templates/admin/settings.php
-msgid "Duplicate Job Prevention Settings"
-msgstr ""
-
 msgid "Maintenance Tools"
 msgstr ""
 
@@ -145,9 +141,6 @@ msgstr ""
 
 #: templates/admin/activity-log.php
 msgid "Plugin Activity Log"
-msgstr ""
-
-msgid "This log shows all actions taken by the Duplicate Job Prevention plugin."
 msgstr ""
 
 msgid "Clear Log"
@@ -212,4 +205,8 @@ msgid "Rechecks existing listings in batches. Off by default; start a manual sca
 msgstr ""
 
 msgid "Clears the checked markers on published listings so future recovery batches can revisit them. Use after major data changes or while troubleshooting."
+msgstr ""
+
+#: includes/admin/class-admin.php
+msgid "JobGuard is inactive:"
 msgstr ""

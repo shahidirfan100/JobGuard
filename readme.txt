@@ -1,10 +1,10 @@
-=== JobGuard – Duplicate Job Prevention ===
+=== JobGuard ===
 Contributors: shahid
 Tags: job listings, wp job manager, duplicate jobs, job board
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 8.2.3
+Stable tag: 8.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,11 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 
 == Changelog ==
 
+= 8.2.4 =
+* Uses the JobGuard name throughout WordPress and in the install download.
+* Upgrades in place without changing the plugin folder, saved options, job records, or cron hooks.
+* Imports the latest entries from the former file-based activity log on the first administrator visit.
+
 = 8.2.3 =
 * Corrected the admin guidance to describe background draft checks instead of immediate expiry on publish.
 * Fixed the dashboard heading contrast.
@@ -162,6 +167,9 @@ Use the Manual Scan feature at JobGuard > Manual Scan. The scan runs in the back
 * Admin interface and logging
 
 == Upgrade Notice ==
+
+= 8.2.4 =
+Upload the ZIP and choose Replace current. JobGuard keeps the existing install and settings.
 
 = 8.2.3 =
 Clarifies the existing background scan behavior; saved settings are preserved.

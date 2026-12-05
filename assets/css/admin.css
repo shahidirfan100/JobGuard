@@ -2,7 +2,7 @@
  * Admin styles for JobGuard
  *
  * @package DuplicateJobPrevention
- * @version 8.2.3
+ * @version 8.2.4
  */
 
 /* ============================================
@@ -10,8 +10,8 @@
    ============================================ */
 
 .toplevel_page_adp-main-page .wrap,
-.duplicate-jobs_page_adp-settings-page .wrap,
-.duplicate-jobs_page_adp-log-page .wrap {
+.jobguard_page_adp-settings-page .wrap,
+.jobguard_page_adp-log-page .wrap {
 	max-width: 1200px;
 }
 

@@ -2,8 +2,8 @@
 /**
  * Duplicate Checker class
  *
- * @package    DuplicateJobPrevention
- * @subpackage DuplicateJobPrevention/includes/core
+ * @package    JobGuard
+ * @subpackage JobGuard/includes/core
  */
 
 namespace DuplicateJobPrevention\Core;
