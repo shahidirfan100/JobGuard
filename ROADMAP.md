@@ -1,5 +1,33 @@
 # JobGuard roadmap
 
+## WordPress.org priorities for 12 December 2026
+
+GitHub readme stable tag **8.2.5**. A matching WordPress.org page could not be verified. Confirm the approved slug and contributor account before publishing or recording install counts.
+
+A board receiving the same vacancy from two feeds needs to distinguish a repost from a second opening. Explain which listing stays published and why the other expires.
+
+### Alternatives a user might consider
+
+| Directory listing | Documented workflow | Active installs |
+| --- | --- | --- |
+| [Listing](https://wordpress.org/plugins/delete-duplicate-posts/) | Delete Duplicate Posts removes duplicate posts and associated metadata. | 10,000+ |
+| [Listing](https://wordpress.org/plugins/wp-all-import/) | WP All Import maps incoming records. A stable identifier is the first choice for repeat imports. | 100,000+ |
+
+These are published descriptions and rounded install bands observed on the review date. They do not measure search position or comparative performance.
+
+### Next two decisions
+
+1. **First release check** — Replay two overlapping imports plus a worker. Reconcile every queued ID and require zero lost drafts before increasing throughput.
+2. **Next milestone** — Show the retained listing and evidence in a read-only preview. Test 30,000 jobs, including one employer with over 200 candidates. Count missed matches and false expiries separately.
+
+### Listing experiment
+
+- **Proposed short description** — Find duplicate WP Job Manager listings across imports by checking company, location and title in background batches.
+- **First screenshot** — Use a fictional employer with two cities and one exact duplicate. Show the expiry log and the two surviving jobs.
+- **FAQ to answer** — Why did the same job in a second city stay published?
+
+After the listing is verified, record the first 20 WordPress.org results for “Find duplicate WP Job Manager jobs” in the same locale each week for eight weeks. Record absence as outside the first 20. Keep the slug fixed. Compare four weeks before and after the description change, log release dates and track the public install band. Treat 10+ active installs as a planning target, not a prediction. If visibility improves without a band change, observe five first-time users attempting the pictured task before adding features.
+
 ## 8.2.2: make imports safe and keep work off public requests
 
 - Drafts and pending listings are checked in cron, not in the save request. If a listing was published before its draft check ran, leave it alone and let the published-listing scan handle it. An import can add fields after WordPress finishes the post insert.
