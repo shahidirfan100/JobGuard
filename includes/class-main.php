@@ -53,7 +53,6 @@ class Main {
 	 */
 	public function __construct() {
 		$this->load_dependencies();
-		$this->set_locale();
 		if ( is_admin() ) {
 			$this->define_admin_hooks();
 		}
@@ -75,17 +74,6 @@ class Main {
 		// Cron management.
 		require_once DJP_PLUGIN_DIR . 'includes/cron/class-cron-manager.php';
 	}
-
-	/**
-	 * Define the locale for this plugin for internationalization.
-	 *
-	 * @since  8.0.0
-	 * @access private
-	 */
-	private function set_locale() {
-		// load_plugin_textdomain() is discouraged as WordPress automatically loads plugin translations.
-	}
-
 
 	/**
 	 * Register all of the hooks related to the admin area functionality

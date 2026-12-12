@@ -25,7 +25,6 @@ class Duplicate_Checker {
 	 */
 	private const OPTION_SETTINGS               = 'adp_settings';
 	private const OPTION_DRAFT_QUEUE            = 'adp_draft_check_queue';
-	private const META_CONFIRMED_DUPLICATE      = '_adp_is_confirmed_duplicate';
 	private const META_PERIODIC_CHECKED         = '_adp_published_job_checked';
 	private const TRANSIENT_DRAFT_LOCK          = 'adp_draft_queue_lock';
 	private const CRON_DRAFT_QUEUE              = 'adp_process_draft_queue_event';
