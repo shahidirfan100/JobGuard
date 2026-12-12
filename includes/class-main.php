@@ -46,7 +46,7 @@ class Main {
 	/**
 	 * Define the core functionality of the plugin.
 	 *
-	 * Load the dependencies, define the locale, and set the hooks for the admin area and
+	 * Load the dependencies and set the hooks for the admin area and
 	 * the public-facing side of the site.
 	 *
 	 * @since 8.0.0
