@@ -7,8 +7,21 @@ on:
 permissions: {}
 jobs:
   wordpress:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '7.4'
+            wordpress: '6.0'
+            wpjm: '1.38.0'
+          - php: '8.4'
+            wordpress: latest
+            wpjm: latest
+    env:
+      WORDPRESS_VERSION: ${{ matrix.wordpress }}
+      WPJM_VERSION: ${{ matrix.wpjm }}
     permissions:
       contents: read
     steps:
@@ -16,6 +29,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, curl, dom, mbstring, zip
+          coverage: none
       - name: Lint and package
         run: |
           git ls-files -z '*.php' | xargs -0 -n1 php -l
@@ -31,26 +49,33 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jobguard-wp"
           cd "$RUNNER_TEMP/jobguard-wp"
           wp() { php "$RUNNER_TEMP/wp.phar" "$@"; }
-          wp core download
+          if [[ "$WORDPRESS_VERSION" == latest ]]; then wp core download; else wp core download --version="$WORDPRESS_VERSION"; fi
           wp core version
           php -v
           wp config create --dbname=jobguard_test --dbuser=jobguard_test --dbpass=jobguard-fixture
           wp config set WP_DEBUG true --raw
           wp config set WP_DEBUG_LOG true --raw
+          wp config set WP_DEBUG_DISPLAY false --raw
           wp config set DISABLE_WP_CRON true --raw
           wp core install --url=http://localhost:8080 --title="Job Board Demo" --admin_user=fixture --admin_password=fixture-only --admin_email=fixture@example.invalid --skip-email
           wp option update siteurl http://localhost:8080
           wp option update home http://localhost:8080
-          wp plugin install wp-job-manager plugin-check
+          if [[ "$WPJM_VERSION" == latest ]]; then
+            wp plugin install wp-job-manager plugin-check
+          else
+            wp plugin install wp-job-manager --version="$WPJM_VERSION"
+          fi
           wp config set WP_HTTP_BLOCK_EXTERNAL true --raw
           wp plugin install "$RUNNER_TEMP"/jobguard-package/JobGuard-*.zip
-          wp plugin activate wp-job-manager plugin-check job-duplicate-check
+          wp plugin activate wp-job-manager job-duplicate-check
+          if [[ "$WPJM_VERSION" == latest ]]; then wp plugin activate plugin-check; fi
           wp plugin get wp-job-manager --field=version
           wp user create viewer viewer@example.invalid --role=subscriber --user_pass=viewer-only
       - name: Test import, duplicate handling, batch limits and saved settings
         working-directory: ${{ runner.temp }}/jobguard-wp
         run: php "$RUNNER_TEMP/wp.phar" eval-file "$GITHUB_WORKSPACE/tests/jobguard-smoke.php"
       - name: Check PHP and directory compliance
+        if: matrix.wordpress == 'latest'
         working-directory: ${{ runner.temp }}/jobguard-wp
         run: |
           rc=0
@@ -61,7 +86,7 @@ jobs:
         if: ${{ !cancelled() && (success() || failure()) }}
         working-directory: ${{ runner.temp }}/jobguard-wp
         run: |
-          npm install --prefix "$RUNNER_TEMP/jobguard-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+          npm install --prefix "$RUNNER_TEMP/jobguard-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.57.0 axe-core@4.10.3
           export NODE_PATH="$RUNNER_TEMP/jobguard-browser/node_modules"
           export JOBGUARD_SCREENS="$RUNNER_TEMP/jobguard-screens"
           mkdir -p "$JOBGUARD_SCREENS"
@@ -70,7 +95,7 @@ jobs:
           curl --retry 10 --retry-connrefused -fsS http://localhost:8080/wp-login.php -o /dev/null
           node "$GITHUB_WORKSPACE/tests/admin-screens.cjs"
           if test -f wp-content/debug.log; then
-            ! grep -E 'PHP (Fatal error|Warning|Parse error).*job-duplicate-check' wp-content/debug.log
+            ! grep -E 'PHP (Fatal error|Warning|Parse error|Notice|Deprecated).*job-duplicate-check' wp-content/debug.log
           fi
       - name: Upgrade from Duplicate Job Prevention 8.0.8 in place
         working-directory: ${{ runner.temp }}/jobguard-wp
@@ -87,7 +112,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: jobguard-package-and-evidence
+          name: jobguard-package-and-evidence-${{ matrix.wordpress }}-${{ matrix.php }}
           path: |
             ${{ runner.temp }}/jobguard-package
             ${{ runner.temp }}/jobguard-screens
+            ${{ runner.temp }}/jobguard-http.log
+            ${{ runner.temp }}/jobguard-wp/wp-content/debug.log
