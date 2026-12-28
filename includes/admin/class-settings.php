@@ -50,7 +50,8 @@ class Settings {
 			__( 'Title Similarity (%)', 'job-duplicate-check' ),
 			array( $this, 'render_title_similarity_field' ),
 			'adp-settings-page',
-			'adp_main_section'
+			'adp_main_section',
+			array( 'label_for' => 'adp_title_similarity' )
 		);
 
 		// Background processing section.
@@ -66,7 +67,8 @@ class Settings {
 			__( 'Scan Batch Size', 'job-duplicate-check' ),
 			array( $this, 'render_batch_size_field' ),
 			'adp-settings-page',
-			'adp_background_section'
+			'adp_background_section',
+			array( 'label_for' => 'adp_batch_size' )
 		);
 
 		add_settings_field(
@@ -74,7 +76,8 @@ class Settings {
 			__( 'Full Scan Worker Interval', 'job-duplicate-check' ),
 			array( $this, 'render_scan_interval_field' ),
 			'adp-settings-page',
-			'adp_background_section'
+			'adp_background_section',
+			array( 'label_for' => 'adp_scan_interval' )
 		);
 
 		add_settings_field(
@@ -82,7 +85,8 @@ class Settings {
 			__( 'Recovery Scan', 'job-duplicate-check' ),
 			array( $this, 'render_recovery_frequency_field' ),
 			'adp-settings-page',
-			'adp_background_section'
+			'adp_background_section',
+			array( 'label_for' => 'adp_recovery_frequency' )
 		);
 
 		add_settings_field(
@@ -90,7 +94,8 @@ class Settings {
 			__( 'Full Integrity Audit', 'job-duplicate-check' ),
 			array( $this, 'render_full_scan_frequency_field' ),
 			'adp-settings-page',
-			'adp_background_section'
+			'adp_background_section',
+			array( 'label_for' => 'adp_full_scan_frequency' )
 		);
 
 		add_settings_field(
@@ -98,7 +103,8 @@ class Settings {
 			__( 'Scan Order', 'job-duplicate-check' ),
 			array( $this, 'render_scan_order_field' ),
 			'adp-settings-page',
-			'adp_background_section'
+			'adp_background_section',
+			array( 'label_for' => 'adp_scan_order' )
 		);
 	}
 
@@ -122,7 +128,7 @@ class Settings {
 		?>
 		<input 
 			type="number" 
-			name="adp_settings[adp_title_similarity]" 
+			id="adp_title_similarity" name="adp_settings[adp_title_similarity]" 
 			value="<?php echo esc_attr( $value ); ?>" 
 			min="50" 
 			max="100"
@@ -144,7 +150,7 @@ class Settings {
 		?>
 		<input 
 			type="number" 
-			name="adp_settings[adp_batch_size]" 
+			id="adp_batch_size" name="adp_settings[adp_batch_size]" 
 			value="<?php echo esc_attr( $value ); ?>" 
 			min="5" 
 			max="50"
@@ -166,7 +172,7 @@ class Settings {
 		?>
 		<input 
 			type="number" 
-			name="adp_settings[adp_scan_interval]" 
+			id="adp_scan_interval" name="adp_settings[adp_scan_interval]" 
 			value="<?php echo esc_attr( $value ); ?>" 
 			min="60" 
 			max="3600"
@@ -194,7 +200,7 @@ class Settings {
 			'disabled'       => __( 'Disabled', 'job-duplicate-check' ),
 		);
 		?>
-		<select name="adp_settings[adp_recovery_frequency]">
+		<select id="adp_recovery_frequency" name="adp_settings[adp_recovery_frequency]">
 			<?php foreach ( $options as $option_value => $label ) : ?>
 				<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $value, $option_value ); ?>><?php echo esc_html( $label ); ?></option>
 			<?php endforeach; ?>
@@ -218,7 +224,7 @@ class Settings {
 			'disabled'    => __( 'Disabled (Recommended)', 'job-duplicate-check' ),
 		);
 		?>
-		<select name="adp_settings[adp_full_scan_frequency]">
+		<select id="adp_full_scan_frequency" name="adp_settings[adp_full_scan_frequency]">
 			<?php foreach ( $options as $option_value => $label ) : ?>
 				<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $value, $option_value ); ?>><?php echo esc_html( $label ); ?></option>
 			<?php endforeach; ?>
@@ -241,7 +247,7 @@ class Settings {
 		}
 		$value    = 'DESC' === $value ? 'DESC' : 'ASC';
 		?>
-		<select name="adp_settings[adp_scan_order]">
+		<select id="adp_scan_order" name="adp_settings[adp_scan_order]">
 			<option value="ASC" <?php selected( $value, 'ASC' ); ?>><?php esc_html_e( 'Oldest First (ASC)', 'job-duplicate-check' ); ?></option>
 			<option value="DESC" <?php selected( $value, 'DESC' ); ?>><?php esc_html_e( 'Newest First (DESC)', 'job-duplicate-check' ); ?></option>
 		</select>
