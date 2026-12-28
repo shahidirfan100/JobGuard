@@ -1,15 +1,16 @@
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { startBrowserQA } = require('./browser-qa.cjs');
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-background-networking'] });
+  let qa;
+  let failed = true;
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/*', route => new URL(route.request().url()).origin === 'http://localhost:8080' ? route.continue() : route.abort());
     const base = 'http://localhost:8080';
+    qa = await startBrowserQA(page, base, path.join(process.env.JOBGUARD_SCREENS, 'browser-qa'));
     const login = async (username, password) => {
       await page.goto(base + '/wp-login.php');
       await page.locator('#user_login').fill(username);
@@ -48,22 +49,37 @@ const path = require('node:path');
       await panel.screenshot({ path: path.join(process.env.JOBGUARD_SCREENS, 'screenshot-' + index + '.png'), animations: 'disabled' });
     }
 
-    for (const width of [320, 390]) {
+    for (const width of [1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       for (const slug of ['adp-main-page', 'adp-settings-page', 'adp-log-page']) {
         await page.goto(base + '/wp-admin/admin.php?page=' + slug);
         assert.ok(await page.locator('.djp-admin-page h1').isVisible());
-        assert.ok(await page.evaluate(() => document.querySelector('.djp-admin-page').scrollWidth <= document.querySelector('.djp-admin-page').clientWidth + 1), slug + ' content overflows at ' + width);
+        await qa.inspect('.djp-admin-page', slug + '-' + width);
       }
     }
-    await page.context().clearCookies();
-    await login('viewer', 'viewer-only');
-    const denied = await page.goto(base + '/wp-admin/admin.php?page=adp-settings-page');
-    assert.equal(denied.status(), 403);
+    await page.goto(base + '/wp-admin/admin.php?page=adp-settings-page');
+    const batch = page.getByLabel('Scan Batch Size', { exact: true });
+    await batch.fill('13');
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    assert.equal(await batch.inputValue(), '13');
+    await page.reload();
+    assert.equal(await batch.inputValue(), '13', 'Saved setting was not persisted');
+    await page.goto(base + '/');
+    await page.waitForLoadState('networkidle');
     assert.equal(await page.locator('.djp-admin-page').count(), 0);
-    assert.deepEqual(errors, []);
+    assert.equal(await page.locator('link[href*="/job-duplicate-check/assets/css/admin.css"]').count(), 0);
+    // Check intentionally denied navigation using a separate context; 403 is the expected result.
+    const viewer = await browser.newPage();
+    await viewer.goto(base + '/wp-login.php');
+    await viewer.locator('#user_login').fill('viewer');
+    await viewer.locator('#user_pass').fill('viewer-only');
+    await viewer.locator('#wp-submit').click();
+    const denied = await viewer.request.get(base + '/wp-admin/admin.php?page=adp-settings-page');
+    assert.equal(denied.status(), 403);
+    await viewer.close();
+    failed = false;
     console.log('All three admin pages rendered; mobile settings and subscriber access checks passed.');
   } finally {
-    await browser.close();
+    try { if (qa) await qa.finish(failed); } finally { await browser.close(); }
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
