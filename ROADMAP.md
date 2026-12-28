@@ -60,3 +60,9 @@ After the listing is verified, record the first 20 WordPress.org results for “
 2. Add a preview that shows the proposed survivor, matching fields, and expiry reason before a historical audit writes anything. Include a rollback checklist; simply downgrading the plugin does not restore listings already expired.
 3. Replace the shared draft option with a queue that has atomic enqueue/ack and bounded retries. The current option can still lose an update when two requests write concurrently. Test two imports and a cron worker against the same database before shipping.
 4. Revisit the 200-candidate ceiling using indexed identity fields on high-volume employers. The present ceiling can miss a match outside that window. Improve coverage without restoring an unbounded query. Weekly recovery is a limited safety net, not a substitute for importing drafts.
+
+## Browser quality gate (candidate, December 2026)
+
+- Require the existing JobGuard workflow to pass Chrome on minimum WordPress 6.0/PHP 7.4/WP Job Manager 1.38 and current WordPress/PHP 8.4; preserve package, upgrade, duplicate/import, bounded-batch and latest WordPress Plugin Check tests.
+- Test three admin screens at 320, 390, 768, 1024 and 1440 CSS pixels; confirm settings saved through the admin form survive reload, and the subscriber receives an intentional 403. Verify no admin CSS on the frontend.
+- Fail on horizontal overflow, serious/critical WCAG findings, uncaught JavaScript/console errors and DevTools network failures/HTTP 4xx or 5xx. Collect fixture screenshots, trace, diagnostic JSON, warnings, navigation timing and PHP logs. Associate all six settings labels with native field IDs.
